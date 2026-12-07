@@ -5,6 +5,9 @@ const { initDatabase, loadData, runTransaction, isPostgres } = require('./db');
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', async (req, res, next) => {
+  try { await initDatabase(); next(); } catch (err) { res.status(500).json({ ok: false, error: err.message }); }
+});
 
 const PORT = process.env.PORT || 3000;
 const COURSE_CAPACITY = {
@@ -267,18 +270,21 @@ app.patch('/api/custom-leads/:id', async (req, res) => {
   }
 });
 
-// Background 60s Sweep to Auto-Release Expired 15-min Locks
-setInterval(() => {
-  runTransaction(async data => { releaseExpiredLocksInData(data); }).catch(() => {});
-}, 60 * 1000);
+if (require.main === module) {
+  setInterval(() => {
+    runTransaction(async data => { releaseExpiredLocksInData(data); }).catch(() => {});
+  }, 60 * 1000);
 
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`永湖研学平台服务已启动：http://localhost:${PORT}`);
+  initDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`永湖研学平台服务已启动：http://localhost:${PORT}`);
+      });
+    })
+    .catch(err => {
+      console.error('数据库初始化失败：', err);
+      process.exit(1);
     });
-  })
-  .catch(err => {
-    console.error('数据库初始化失败：', err);
-    process.exit(1);
-  });
+}
+
+module.exports = app;

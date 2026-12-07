@@ -189,17 +189,32 @@ function createDefaultSeed() {
   };
 }
 
+let initPromise = null;
+
 async function initDatabase() {
-  if (!process.env.DATABASE_URL) {
-    console.log('[DB] 未检测到 DATABASE_URL，当前以临时内存模式运行（在 Zeabur 添加 PostgreSQL 并绑定 DATABASE_URL 后自动启用永久存储）');
+  if (initPromise) return initPromise;
+  initPromise = _doInitDatabase();
+  return initPromise;
+}
+
+async function _doInitDatabase() {
+  const connStr = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!connStr) {
+    console.log('[DB] 未检测到 DATABASE_URL，当前以临时内存模式运行（在 Vercel Storage 添加 Neon PostgreSQL 后自动启用永久存储）');
     memStore = createDefaultSeed();
     usingPostgres = false;
     return;
   }
 
+  const useSSL = process.env.DATABASE_SSL === 'true' ||
+                 Boolean(process.env.VERCEL) ||
+                 connStr.includes('neon.tech') ||
+                 connStr.includes('sslmode=require');
+
   pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false
+    connectionString: connStr,
+    ssl: useSSL ? { rejectUnauthorized: false } : false,
+    max: 5
   });
 
   await pool.query(`
