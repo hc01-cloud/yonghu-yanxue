@@ -1,0 +1,16 @@
+{
+  "name": "yonghu-yanxue-platform",
+  "version": "1.0.0",
+  "description": "永湖研学平台（试点版 V1.0）全栈工程 - 支持 Zeabur 一键部署与 PostgreSQL 持久化",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.13.1"
+  }
+}
