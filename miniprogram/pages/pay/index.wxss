@@ -1,0 +1,4 @@
+.countdown { margin: 12rpx 0 20rpx; text-align: center; background: #F7F8FA; border: 1px solid #E5E9F0; border-radius: 16rpx; padding: 20rpx; }
+.countdown text { font-size: 64rpx; line-height: 1.25; color: #A63A2B; font-variant-numeric: tabular-nums; font-weight: 700; }
+.amount { font-size: 40rpx; }
+.later { margin-top: 16rpx; }

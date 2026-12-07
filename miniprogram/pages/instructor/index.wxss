@@ -1,0 +1,9 @@
+.schedule-title { margin-top: 26rpx; }
+.day { display: grid; grid-template-columns: 92rpx minmax(0, 1fr) minmax(0, 1fr); gap: 10rpx; align-items: center; padding: 10rpx 0; border-top: 1px solid #E5E9F0; }
+.day-date { color: #59667B; font-variant-numeric: tabular-nums; }
+.cell { margin: 0; text-align: center; padding: 12rpx 5rpx; min-height: 64rpx; border: 1px solid #E5E9F0; border-radius: 10rpx; font-size: 24rpx; line-height: 1.4; color: #14213D; background: #F7F8FA; }
+.cell.locked { background: #F8F1DF; color: #674A0D; }
+.cell.scheduled { background: #E9EFF8; color: #14213D; }
+.cell.rest { background: #FFF4F2; color: #A63A2B; }
+.task { border-top: 1px solid #E5E9F0; padding-top: 14rpx; margin-top: 14rpx; }
+.confirm { margin-top: 12rpx; }

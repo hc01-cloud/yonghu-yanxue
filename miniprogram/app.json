@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/course/detail",
+    "pages/booking/index",
+    "pages/pay/index",
+    "pages/orders/index",
+    "pages/instructor/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "永湖研学",
+    "navigationBarBackgroundColor": "#F7F8FA",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8FA"
+  },
+  "tabBar": {
+    "color": "#59667B",
+    "selectedColor": "#14213D",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "研学课程" },
+      { "pagePath": "pages/orders/index", "text": "我的预约" },
+      { "pagePath": "pages/instructor/index", "text": "讲师档期" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

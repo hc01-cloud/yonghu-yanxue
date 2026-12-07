@@ -1,0 +1,32 @@
+<view class="layout">
+  <view class="panel account row spread">
+    <view class="grow"><view class="section-title">我的研学预约</view><view class="small muted">{{signedIn ? '已登录微信账号' : '可查阅本机订单，登录后同步已关联的微信订单。'}}</view></view>
+    <button wx:if="{{!signedIn}}" class="button secondary" bindtap="signIn">微信登录</button>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{loading && !orderList.length}}" class="empty">正在读取预约订单。</view>
+  <view wx:elif="{{!orderList.length}}" class="panel empty">暂无预约订单。</view>
+  <view wx:for="{{orderList}}" wx:key="id" class="panel">
+    <view class="row spread"><view class="grow order-title">{{item.title}}</view><text class="tag brass">{{item.statusLabel}}</text></view>
+    <view class="muted small order-info">{{item.date}}　{{item.slotLabel}}<view>预约编号 {{item.id}}</view></view>
+    <view class="row spread order-info"><text>学生 {{item.studentCount}} 人 · 成人 {{item.adultCount}} 人</text><text class="price">¥{{item.totalPrice}}</text></view>
+    <view wx:if="{{item.showCode}}" class="code">
+      <view class="small muted">现场核销码</view><text class="digits">{{item.verifyCode}}</text>
+      <button class="button secondary" data-id="{{item.id}}" bindtap="showCode">{{activeCodeId === item.id ? '收起二维码' : '显示核销二维码'}}</button>
+      <canvas wx:if="{{activeCodeId === item.id}}" class="qr" type="2d" id="verification-qr" />
+    </view>
+    <view class="row actions">
+      <button wx:if="{{item.status === 'locked'}}" class="button grow" data-id="{{item.id}}" bindtap="pay">前往支付</button>
+      <button wx:if="{{item.status === 'paid' || item.status === 'locked'}}" class="button secondary grow" data-id="{{item.id}}" disabled="{{acting}}" bindtap="refund">申请退改</button>
+    </view>
+  </view>
+  <view class="panel">
+    <view class="section-title">定制需求进度</view>
+    <view wx:if="{{!leads.length}}" class="muted small">{{signedIn ? '暂无与该账号关联的定制需求。' : '请登录微信账号查看已关联的定制需求。'}}</view>
+    <view wx:for="{{leads}}" wx:key="id" class="lead">
+      <view class="row spread"><text>{{item.clientType || '团体定制'}}</text><text class="tag">{{item.status}}</text></view>
+      <view class="muted small">{{item.date}}　{{item.venueName}}</view>
+      <view wx:if="{{item.followUpNote}}" class="small">{{item.followUpNote}}</view>
+    </view>
+  </view>
+</view>

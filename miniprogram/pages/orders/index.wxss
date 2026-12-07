@@ -1,0 +1,9 @@
+.account .section-title { margin-bottom: 4rpx; }
+.order-title { font-size: 33rpx; font-weight: 650; line-height: 1.34; }
+.order-info { margin-top: 12rpx; overflow-wrap: anywhere; }
+.code { margin-top: 14rpx; padding: 20rpx; background: #F7F8FA; text-align: center; border: 1px solid #E5E9F0; border-radius: 16rpx; }
+.digits { display: block; color: #14213D; letter-spacing: 5rpx; font-size: 46rpx; line-height: 1.4; font-weight: 700; }
+.code .button { margin-top: 14rpx; }
+.qr { display: block; margin: 16rpx auto 0; width: 320rpx; height: 320rpx; }
+.actions:not(:empty) { margin-top: 14rpx; }
+.lead { margin-top: 14rpx; border-top: 1px solid #E5E9F0; padding-top: 14rpx; }

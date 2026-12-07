@@ -1,0 +1,50 @@
+<view class="layout with-footer">
+  <view wx:if="{{error}}" class="error">{{error}}<button class="button secondary" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{loading && !course}}" class="empty">正在读取课程。</view>
+  <block wx:elif="{{course}}">
+    <view class="panel intro">
+      <image wx:if="{{course.photo}}" class="photo cover" src="{{course.photo}}" mode="aspectFill" />
+      <view class="intro-body">
+        <view class="row wrap"><text class="tag brass">{{course.village}}</text><text class="tag">{{course.theme}}</text><text class="tag">{{course.format}}</text></view>
+        <view class="title">{{course.title}}</view>
+        <view wx:if="{{course.summary}}" class="muted">{{course.summary}}</view>
+        <view class="grid-2 metrics">
+          <view><text class="label small muted">学生价</text><text class="price money">¥{{course.studentPrice}}</text>／人</view>
+          <view><text class="label small muted">陪同成人价</text><text class="price money">¥{{course.adultPrice}}</text>／人</view>
+          <view><text class="label small muted">成团下限／默认单场上限</text>{{course.minGroup}}／{{course.maxCapacity}} 人</view>
+          <view><text class="label small muted">课程时长</text>{{course.duration || '请向运营人员确认'}}</view>
+        </view>
+        <view wx:if="{{grades}}" class="muted small detail-block">适用学段　{{grades}}</view>
+      </view>
+    </view>
+    <view wx:if="{{venue}}" class="panel">
+      <view class="section-title">授课场地</view>
+      <view>{{venue.name}}</view><view wx:if="{{venue.address}}" class="muted small">{{venue.address}}</view>
+    </view>
+    <view wx:if="{{course.objectives.length}}" class="panel">
+      <view class="section-title">教学目标</view>
+      <view wx:for="{{course.objectives}}" wx:key="*this" class="detail-block"><text class="muted">{{index + 1}}　</text>{{item}}</view>
+    </view>
+    <view wx:if="{{course.itinerary.length}}" class="panel">
+      <view class="section-title">分时段行程</view>
+      <view class="timeline" wx:for="{{course.itinerary}}" wx:key="index"><text class="timeline-time">{{item.time}}</text><view>{{item.desc}}</view></view>
+    </view>
+    <view class="panel">
+      <view class="section-title">近期场次</view>
+      <view wx:if="{{!upcoming.length}}" class="muted">暂无开放场次。</view>
+      <view wx:for="{{upcoming}}" wx:key="key" class="row spread timed-slot">
+        <view class="grow"><view>{{item.date}}　{{item.label}}</view><view class="muted small">{{item.hours}} · 单场 {{item.capacity || course.maxCapacity}} 人</view></view>
+        <button wx:if="{{item.remaining > 0}}" class="button secondary" data-date="{{item.date}}" data-slot="{{item.slot}}" bindtap="book">余 {{item.remaining}} 位</button>
+        <text wx:else class="warning small">已约满</text>
+      </view>
+    </view>
+    <view class="panel">
+      <view class="section-title">费用说明与退改规则</view>
+      <view class="detail-block">费用包含　{{course.feeIncluded || '请向运营人员确认。'}}</view>
+      <view class="detail-block">费用不含　{{course.feeExcluded || '请向运营人员确认。'}}</view>
+      <view class="line"></view>
+      <view wx:for="{{refundRules}}" wx:key="*this" class="detail-block muted small">{{item}}</view>
+    </view>
+    <view class="footer"><view class="footer-inner"><button class="button" disabled="{{!bookable}}" bindtap="book">{{bookable ? '预约课程' : '暂无可预约名额'}}</button></view></view>
+  </block>
+</view>

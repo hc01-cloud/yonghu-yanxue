@@ -1,0 +1,19 @@
+<view class="layout">
+  <view wx:if="{{loading}}" class="empty">正在读取订单。</view>
+  <view wx:if="{{error}}" class="error" aria-role="alert">{{error}}</view>
+  <view wx:if="{{order}}" class="panel">
+    <view class="row spread">
+      <text class="section-title">{{order.title}}</text><text class="tag brass">{{order.statusLabel}}</text>
+    </view>
+    <view wx:if="{{order.status === 'locked'}}" class="countdown"><view class="small muted">名额保留剩余时间</view><text>{{remaining}}</text></view>
+    <view class="detail-block">预约编号　{{order.id}}</view>
+    <view class="detail-block">预约场次　{{order.date}}　{{order.slotLabel}}</view>
+    <view class="detail-block">预约人数　学生 {{order.studentCount}} 人，成人 {{order.adultCount}} 人</view>
+    <view class="line"></view>
+    <view class="row spread"><text>订单金额</text><text class="price amount">¥{{order.totalPrice}}</text></view>
+    <view wx:if="{{mockPay}}" class="muted small detail-block">当前为试点模拟支付，微信账户不会扣款。</view>
+  </view>
+  <button wx:if="{{order && order.status === 'locked'}}" class="button pay" disabled="{{busy || remaining === '00:00'}}" loading="{{busy}}" bindtap="pay">{{mockPay ? '确认模拟支付' : '确认微信支付'}}</button>
+  <button wx:if="{{error && !loading}}" class="button secondary later" bindtap="refresh">刷新订单状态</button>
+  <button class="button secondary later" bindtap="goOrders">返回我的预约</button>
+</view>

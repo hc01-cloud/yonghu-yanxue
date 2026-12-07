@@ -334,6 +334,7 @@ const state = {
   adminHighPrivilege: false,
   adminAuthenticated: false,
   adminToken: '',
+  anonymousInventory: [],
 
   passportStamps: ['凤咀村'],
   selectedVibe: '非遗人文',
@@ -860,7 +861,7 @@ function slotsOverlap(slotA, slotB) {
 function getRemainingSeats(courseId, date, slot) {
   const course = getCourse(courseId);
   if (!course) return 0;
-  const occupied = state.orders
+  const occupied = state.orders.concat(state.anonymousInventory)
     .filter(o => o.courseId === courseId && o.date === date && slotsOverlap(o.slot, slot) && ['locked', 'paid', 'arrived', 'completed'].includes(o.status))
     .reduce((sum, o) => sum + o.studentCount + o.adultCount, 0);
   return Math.max(0, course.maxCapacity - occupied);
@@ -878,7 +879,7 @@ function getInstructorSlotStatus(instId, date, slot, ignoreOrderId = null) {
     return { available: false, status: 'rest', label: '讲师休息' };
   }
 
-  const conflict = state.orders.find(o =>
+  const conflict = state.orders.concat(state.anonymousInventory).find(o =>
     o.id !== ignoreOrderId &&
     o.instructorId === instId &&
     o.date === date &&
@@ -3748,7 +3749,10 @@ async function hydrateFromServer() {
       state.venues = d.venues.map(v => ({ ...v, images: (v.images && v.images.length) ? v.images : [villageImgMap[v.village] || IMAGES.hero] }));
     }
     if (Array.isArray(d.instructors)) state.instructors = d.instructors;
-    if (Array.isArray(d.orders)) state.orders = d.orders;
+    if (Array.isArray(d.orders)) {
+      state.orders = d.orders.filter(order => order.id);
+      state.anonymousInventory = d.orders.filter(order => !order.id);
+    }
     if (Array.isArray(d.customLeads)) state.customLeads = d.customLeads;
     render();
   } catch (e) {}

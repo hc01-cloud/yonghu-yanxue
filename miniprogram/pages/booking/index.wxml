@@ -1,0 +1,74 @@
+<view class="layout with-footer">
+  <view wx:if="{{error}}" class="error">{{error}}<button class="button secondary" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{loading && !course}}" class="empty">正在读取预约信息。</view>
+  <block wx:elif="{{course}}">
+    <view class="panel">
+      <text class="tag brass">{{course.village}}</text>
+      <view class="section-title booking-title">{{course.title}}</view>
+      <view wx:if="{{!openDates.length}}" class="muted">暂无开放场次。</view>
+      <block wx:else>
+        <view class="form-item"><text class="label">开放日期</text><picker range="{{openDates}}" value="{{dateIndex}}" bindchange="changeDate"><view class="picker">{{date}}</view></picker></view>
+        <view class="form-item">
+          <text class="label">场次</text>
+          <view class="row wrap">
+            <button wx:for="{{daySlots}}" wx:key="key" data-slot="{{item.slot}}" bindtap="changeSlot" class="slot {{selected.slot === item.slot ? 'selected' : ''}}">
+              <text>{{item.label}}</text><text class="muted small">{{item.hours}} · 余 {{item.remaining}} 位</text>
+            </button>
+          </view>
+        </view>
+      </block>
+    </view>
+    <block wx:if="{{selected}}">
+      <view class="panel">
+        <view class="section-title">预约人数</view>
+        <view class="grid-2">
+          <button class="choice {{type === 'family' ? 'selected' : ''}}" data-type="family" bindtap="changeType">亲子／个人</button>
+          <button class="choice {{type === 'group' ? 'selected' : ''}}" data-type="group" bindtap="changeType">学校／班级团体</button>
+        </view>
+        <view wx:if="{{type === 'family'}}" class="grid-2 form-item">
+          <view><text class="label">学生人数</text><input class="input" type="number" maxlength="5" value="{{studentCount}}" bindinput="input" data-field="studentCount" /></view>
+          <view><text class="label">陪同成人人数</text><input class="input" type="number" maxlength="5" value="{{adultCount}}" bindinput="input" data-field="adultCount" /></view>
+        </view>
+        <block wx:else>
+          <view class="grid-2 form-item">
+            <view><text class="label">预约总人数</text><input class="input" type="number" maxlength="5" value="{{groupTotal}}" bindinput="input" data-field="groupTotal" /></view>
+            <view><text class="label">其中成人人数</text><input class="input" type="number" maxlength="5" value="{{groupAdults}}" bindinput="input" data-field="groupAdults" placeholder="没有则填 0" /></view>
+          </view>
+          <view class="muted small form-item">团体先预约名额，学生名单于开课前补交。</view>
+        </block>
+        <view class="form-item small {{quantity > selected.remaining ? 'warning' : 'muted'}}">本场剩余 {{selected.remaining}} 位</view>
+      </view>
+      <view class="panel">
+        <view class="section-title">授课讲师</view>
+        <radio-group bindchange="chooseInstructor">
+          <label class="instructor row"><radio value="PLATFORM" color="#14213D" checked="{{instructorId === 'PLATFORM'}}"/><view class="grow">平台指派<view class="small muted">24 小时内确认</view></view></label>
+          <label wx:for="{{instructors}}" wx:key="id" class="instructor row">
+            <radio value="{{item.id}}" color="#14213D" disabled="{{!item.available}}" checked="{{instructorId === item.id}}" />
+            <view class="grow">{{item.name}}<view class="small muted">{{item.category}} · {{item.availabilityLabel}}</view></view>
+          </label>
+        </radio-group>
+      </view>
+      <view class="panel">
+        <view class="section-title">预约联系信息</view>
+        <view class="form-item"><text class="label">联系人姓名</text><input class="input" maxlength="40" value="{{contactName}}" data-field="contactName" bindinput="input" /></view>
+        <view class="form-item"><text class="label">联系人手机号</text><input class="input" type="number" maxlength="11" value="{{contactPhone}}" data-field="contactPhone" bindinput="input" /></view>
+        <view class="form-item"><text class="label">验证码</text><view class="row"><input class="input grow" type="number" maxlength="6" value="{{smsCode}}" data-field="smsCode" bindinput="input" /><button class="button secondary" bindtap="requestCode">获取验证码</button></view></view>
+        <block wx:if="{{type === 'family'}}">
+          <view class="form-item"><text class="label">学生姓名</text><input class="input" maxlength="40" value="{{studentName}}" data-field="studentName" bindinput="input" /></view>
+          <view class="form-item"><text class="label">学生学段</text><picker range="{{gradeOptions}}" value="{{gradeIndex}}" bindchange="changeGrade"><view class="picker">{{gradeOptions[gradeIndex]}}</view></picker></view>
+          <view class="form-item"><text class="label">监护人手机号</text><input class="input" type="number" maxlength="11" value="{{guardianPhone}}" data-field="guardianPhone" bindinput="input" /></view>
+        </block>
+        <view class="line"></view>
+        <checkbox-group bindchange="changeAgreement"><label class="row"><checkbox value="agreed" color="#14213D" checked="{{agreed}}"/><text>我已阅读并同意以下规则与指引。</text></label></checkbox-group>
+        <view class="row wrap form-item"><text class="link" bindtap="showRules">退改规则</text><text class="link" bindtap="showPrivacy">未成年人隐私保护指引</text></view>
+      </view>
+    </block>
+    <view wx:if="{{selected}}" class="footer">
+      <view class="footer-inner">
+        <view wx:if="{{formError}}" class="error" aria-role="alert">{{formError}}</view>
+        <view class="row spread"><view><view class="small muted">合计</view><text class="price">¥{{total || '0'}}</text></view>
+          <button class="button grow" loading="{{submitting}}" disabled="{{!bookable || submitting}}" bindtap="submit">确认预约，保留名额 15 分钟</button></view>
+      </view>
+    </view>
+  </block>
+</view>

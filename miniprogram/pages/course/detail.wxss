@@ -1,0 +1,12 @@
+.intro { padding: 0; overflow: hidden; }
+.cover { height: 360rpx; }
+.intro-body { padding: 28rpx; }
+.title { font-size: 42rpx; line-height: 1.28; font-weight: 700; margin: 16rpx 0; }
+.metrics { margin-top: 22rpx; padding: 20rpx; border: 1px solid #E5E9F0; border-radius: 14rpx; background: #F7F8FA; }
+.metrics .label { margin-bottom: 4rpx; }
+.money { font-size: 38rpx; }
+.timeline { padding: 0 0 22rpx 19rpx; border-left: 2rpx solid #B88E26; }
+.timeline:last-child { padding-bottom: 0; }
+.timeline-time { color: #72540F; font-size: 24rpx; font-weight: 650; }
+.timed-slot { padding: 15rpx 0; border-top: 1px solid #E5E9F0; }
+.timed-slot .button { min-height: 68rpx; font-size: 24rpx; padding: 12rpx; }

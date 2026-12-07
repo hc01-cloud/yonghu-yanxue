@@ -1,0 +1,35 @@
+<view class="layout">
+  <view class="panel account">
+    <view class="section-title">讲师档期</view>
+    <view class="row spread">
+      <view class="grow small muted">{{bound ? '请选择讲师。可管理与本账号关联的授课安排。' : signedIn ? '当前微信账号尚未关联讲师资料，可查阅公开档期。' : '讲师通过微信登录查看授课任务和设置休息时段。'}}</view>
+      <button wx:if="{{!signedIn}}" class="button secondary" bindtap="signIn">讲师登录</button>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{loading && !instructor}}" class="empty">正在读取讲师档期。</view>
+  <view wx:elif="{{!instructor}}" class="panel empty">暂无已认证讲师。</view>
+  <block wx:else>
+    <view class="panel">
+      <text class="label">选择讲师</text>
+      <picker range="{{instructorList}}" range-key="name" value="{{instructorIndex}}" bindchange="choose"><view class="picker">{{instructor.name}}</view></picker>
+      <view class="section-title schedule-title">未来两周</view>
+      <view wx:for="{{days}}" wx:key="date" wx:for-item="day" class="day">
+        <text class="day-date">{{day.label}}</text>
+        <block wx:for="{{day.cells}}" wx:key="id" wx:for-item="cell">
+          <button wx:if="{{cell.editable}}" class="cell {{cell.state}}" data-date="{{day.date}}" data-slot="{{cell.id}}" disabled="{{acting}}" bindtap="changeRest">{{cell.label}}</button>
+          <view wx:else class="cell {{cell.state}}">{{cell.label}}</view>
+        </block>
+      </view>
+    </view>
+    <view wx:if="{{editable}}" class="panel">
+      <view class="section-title">我的授课任务</view>
+      <view wx:if="{{!tasks.length}}" class="muted">暂无待开展的授课任务。</view>
+      <view wx:for="{{tasks}}" wx:key="id" class="task">
+        <view class="row spread wrap"><text>{{item.title}}</text><text class="tag">{{item.instructorConfirmed ? '已确认授课' : item.statusLabel}}</text></view>
+        <view class="muted small">{{item.date}}　{{item.slotLabel}} · 学生 {{item.studentCount}} 人</view>
+        <button wx:if="{{item.canConfirm}}" class="button secondary confirm" data-id="{{item.id}}" disabled="{{acting}}" bindtap="confirm">确认授课</button>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,31 @@
+<view class="layout">
+  <view class="mast">
+    <view class="hero-title">走进永湖五村</view>
+    <view class="mast-caption">中小学研学课程与乡土实践</view>
+  </view>
+  <view class="panel search">
+    <input class="input" value="{{keyword}}" bindinput="search" placeholder="搜索课程、主题或村名" confirm-type="search" maxlength="80" />
+    <view class="village-list" wx:if="{{filters.length}}">
+      <button wx:for="{{filters[0].values}}" wx:key="*this" wx:if="{{index > 0}}"
+        class="village {{village === item ? 'is-selected' : ''}}" data-value="{{item}}" bindtap="selectVillage">{{item}}</button>
+    </view>
+    <view class="grid-2">
+      <picker wx:for="{{filters}}" wx:key="key" range="{{item.values}}" value="{{item.index}}" data-key="{{item.key}}" bindchange="selectFilter">
+        <view class="picker">{{item.selected}}</view>
+      </picker>
+    </view>
+  </view>
+  <view class="row spread results"><text class="section-title">研学课程</text><text class="muted small" wx:if="{{!loading && !error}}">{{list.length}} 门</text></view>
+  <view wx:if="{{error}}" class="error">{{error}}<button class="button secondary retry" bindtap="refresh">重新加载</button></view>
+  <view wx:elif="{{loading && !list.length}}" class="empty">正在读取课程。</view>
+  <view wx:elif="{{!list.length}}" class="empty">当前筛选条件下暂无课程。</view>
+  <navigator wx:for="{{list}}" wx:key="id" class="course-card" url="/pages/course/detail?courseId={{item.id}}">
+    <image wx:if="{{item.photo}}" class="photo course-photo" src="{{item.photo}}" mode="aspectFill" lazy-load />
+    <view class="course-body">
+      <view class="row wrap"><text class="tag brass">{{item.village}}</text><text class="tag">{{item.theme}}</text><text class="small muted">{{item.format}}</text></view>
+      <view class="course-title">{{item.title}}</view>
+      <view wx:if="{{item.summary}}" class="summary muted">{{item.summary}}</view>
+      <view class="row spread course-meta"><text class="price">学生 ¥{{item.studentPrice}}／人</text><text class="muted small">查看课程 ›</text></view>
+    </view>
+  </navigator>
+</view>

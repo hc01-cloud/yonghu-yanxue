@@ -1,0 +1,15 @@
+.mast { padding: 34rpx 32rpx; border-left: 6rpx solid #B88E26; background: #14213D; color: #FFFFFF; border-radius: 16rpx; margin: 0 0 22rpx; }
+.mast-caption { margin-top: 12rpx; color: #E9D5A2; font-size: 26rpx; }
+.search .grid-2 { margin-top: 16rpx; }
+.village-list { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 18rpx; }
+.village { margin: 0; padding: 8rpx 16rpx; min-height: 64rpx; line-height: 1.4; background: #FFFFFF; color: #14213D; border-radius: 8rpx; border: 1px solid #E5E9F0; font-size: 25rpx; }
+.village.is-selected { border-color: #B88E26; background: #F8F1DF; color: #674A0D; }
+.results .section-title { margin-bottom: 0; }
+.results { margin: 28rpx 2rpx 15rpx; }
+.course-card { display: block; border: 1px solid #E5E9F0; border-radius: 20rpx; overflow: hidden; background: #FFFFFF; margin-bottom: 20rpx; }
+.course-photo { height: 270rpx; }
+.course-body { padding: 22rpx; }
+.course-title { font-weight: 670; font-size: 33rpx; line-height: 1.38; margin-top: 13rpx; }
+.summary { margin-top: 9rpx; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.course-meta { margin-top: 18rpx; padding-top: 14rpx; border-top: 1px solid #E5E9F0; }
+.retry { margin-top: 14rpx; }

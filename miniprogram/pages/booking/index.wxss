@@ -1,0 +1,6 @@
+.booking-title { margin-top: 10rpx; font-size: 38rpx; }
+.slot, .choice { margin: 0; min-height: 88rpx; padding: 12rpx 16rpx; border: 1px solid #E5E9F0; background: #FFFFFF; color: #14213D; border-radius: 12rpx; font-size: 26rpx; line-height: 1.4; }
+.slot { display: flex; flex-direction: column; text-align: left; }
+.slot.selected, .choice.selected { background: #F8F1DF; border-color: #B88E26; }
+.instructor { border-top: 1px solid #E5E9F0; padding: 16rpx 0; }
+.footer .error { margin: 0 0 10rpx; padding: 9rpx 12rpx; font-size: 25rpx; }
