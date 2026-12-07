@@ -120,11 +120,24 @@ function chinaDate() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+function rollingWeekendDates(count = 6) {
+  const startMs = Date.parse(chinaDate() + 'T00:00:00Z');
+  const dates = [];
+  for (let offset = 0; offset < 42 && dates.length < count; offset++) {
+    const d = new Date(startMs + offset * 86400000);
+    const day = d.getUTCDay();
+    if (day === 0 || day === 6) dates.push(d.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
 function sessionDatesForCourse(course) {
   if (Array.isArray(course.openDates)) {
     return course.openDates.map(value => typeof value === 'string' ? value : value && value.date).filter(Boolean);
   }
-  return PILOT_SESSION_DATES.filter(date => date >= chinaDate());
+  const today = chinaDate();
+  const upcomingPilot = PILOT_SESSION_DATES.filter(date => date >= today);
+  return upcomingPilot.length >= 3 ? upcomingPilot : rollingWeekendDates(6);
 }
 
 function isInstructorResting(instructor, date, slot) {
@@ -191,12 +204,16 @@ function applySuccessfulWechatPayment(data, order, transaction) {
 
 function releaseExpiredLocksInData(data) {
   const now = Date.now();
+  const prepayGraceMs = 5 * 60 * 1000;
   let changed = false;
   for (const o of data.orders) {
-    if (o.status === 'locked' && !o.prepayRequestedAt && o.lockExpiresAt && o.lockExpiresAt <= now) {
-      o.status = 'expired';
-      o.lockExpiresAt = null;
-      changed = true;
+    if (o.status === 'locked' && o.lockExpiresAt) {
+      const deadline = o.prepayRequestedAt ? (Number(o.lockExpiresAt) + prepayGraceMs) : Number(o.lockExpiresAt);
+      if (deadline <= now) {
+        o.status = 'expired';
+        o.lockExpiresAt = null;
+        changed = true;
+      }
     }
   }
   return changed;
@@ -512,6 +529,9 @@ app.get('/api/wechat/orders', async (req, res) => {
 
 app.post('/api/orders/:id/pay', async (req, res) => {
   try {
+    if (process.env.WX_REAL_PAY_ENABLED === 'true') {
+      return jsonError(res, 403, 'MOCK_PAY_DISABLED', '当前已启用真实微信支付，禁止调用模拟支付接口');
+    }
     const result = await runTransaction(async data => {
       releaseExpiredLocksInData(data);
       const o = data.orders.find(x => x.id === req.params.id);
@@ -544,7 +564,7 @@ app.post('/api/orders/:id/expire', async (req, res) => {
       if (requiresPrivateOrderAccess(o) && !canAccessOrder(req, o)) return { status: 403, code: 'ORDER_ACCESS_DENIED', error: '订单管理凭证无效或当前微信账户无权操作该订单' };
       if (o.status === 'expired') return { order: o, idempotent: true };
       if (o.status !== 'locked') return { status: 409, code: 'ORDER_NOT_EXPIRABLE', error: '该订单当前不可释放锁位' };
-      if (o.prepayRequestedAt) return { status: 409, code: 'WECHAT_PAYMENT_PENDING', error: '真实支付尚待确认，请联系运营人员核对订单状态' };
+      if (o.prepayRequestedAt && !verifyAdminToken(req)) return { status: 409, code: 'WECHAT_PAYMENT_PENDING', error: '真实支付尚待确认，若未付款将在 5 分钟宽限期后自动释放或由运营人工释放' };
       o.status = 'expired';
       o.lockExpiresAt = null;
       return { order: o };
@@ -725,7 +745,7 @@ app.post('/api/custom-leads', async (req, res) => {
       contactName: String(input.contactName || '').trim().slice(0, 50),
       phone: String(input.phone || ''),
       note: String(input.note || '').slice(0, 1000),
-      status: '待联系',
+      status: '待接单',
       followUpNote: '',
       createdAt: new Date().toISOString(),
       ownerId: identity ? identity.sub : null
