@@ -2,12 +2,206 @@ const { Pool } = require('pg');
 
 let pool = null;
 let usingPostgres = false;
-
-// In-memory fallback store if DATABASE_URL is not yet attached on Zeabur
 let memStore = null;
+let initPromise = null;
+
+function createDefaultCourses() {
+  return [
+    {
+      id: 'C011', venueId: 'V001', village: '凤咀村', status: 'active',
+      title: '开元堂寻根·姓氏文化、客家民俗与传统客家建筑结构研学课',
+      summary: '走进清康熙年间开元堂客家围屋，系统研习姓氏堂号文化、客家传统民俗及传统客家建筑营造结构。',
+      theme: '非遗人文', grades: ['小学中年级', '小学高年级', '初中', '高中', '亲子'], format: '半日课',
+      duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 10, maxCapacity: 30, studentPrice: 178, adultPrice: 88, sales: 176, imgKey: 'kaiyuantang',
+      objectives: ['精要溯源永湖客家宗族迁徙脉络，解读开元堂姓氏堂号、家训与楹联文化内涵', '在互动情境中认知客家传统节庆民俗与礼仪规制', '实地测绘并解析传统客家围屋三堂两横布局、天井采光通风、夯土青砖墙体及泮池构造'],
+      itinerary: [
+        { time: '09:00-09:20', desc: '开元堂正门集结导入：精讲客家宗族迁徙脉络，完成姓氏堂号与家训楹联研读' },
+        { time: '09:20-10:10', desc: '传统客家建筑结构实地测绘：分组探查三堂两横中轴、天井通风排水、夯土青砖与泮池防御构造' },
+        { time: '10:10-11:05', desc: '客家民俗情境互动与传统围屋木构模型动手拼装实践' },
+        { time: '11:05-11:30', desc: '提交《开元堂姓氏与客家建筑研学单》，小组简报与导师讲评' }
+      ],
+      feeIncluded: '客家文化与古建导师授课费、研学探究手册、传统建筑结构模型材料包及平台统一意外险',
+      feeExcluded: '往返凤咀村交通费用及个人额外消费'
+    },
+    {
+      id: 'C001', venueId: 'V001', village: '凤咀村', status: 'active',
+      title: '麒麟舞与惠阳皆歌·岭南非遗传承体验课',
+      summary: '由非遗传承人亲授麒麟彩绘、基础步法与惠阳皆歌传唱，在实践中体悟客家民俗文化底蕴。',
+      theme: '非遗人文', grades: ['小学低年级', '小学中年级', '小学高年级', '亲子'], format: '半日课',
+      duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 10, maxCapacity: 30, studentPrice: 168, adultPrice: 88, sales: 146, imgKey: 'fengju',
+      objectives: ['了解惠阳麒麟舞与客家皆歌的历史渊源及民俗礼仪', '掌握基础麒麟步法与皆歌节拍，完成小组汇报展演', '增强对本土非物质文化遗产的认同感与保护意识'],
+      itinerary: [
+        { time: '09:00-09:15', desc: '凤仪广场开营导入：非遗传承人现场展演并简述麒麟文化渊源' },
+        { time: '09:15-10:05', desc: '麒麟头传统构造拆解与非遗彩绘手作实践' },
+        { time: '10:05-11:00', desc: '鼓点律动训练、基础步法分组演练及惠阳皆歌学唱' },
+        { time: '11:00-11:30', desc: '小组汇报展演、研学记录单核验及合影留念' }
+      ],
+      feeIncluded: '非遗导师授课费、彩绘材料包、凤鸣驿站特色饮品一份、研学手册及平台统一意外险',
+      feeExcluded: '往返凤咀村交通费用及个人额外消费'
+    },
+    {
+      id: 'C002', venueId: 'V001', village: '凤咀村', status: 'active',
+      title: '凤之翼小火车巡游与乡村大锅饭劳动课',
+      summary: '乘坐观光小火车观察田园农作景观，亲历食材采摘与乡村大锅饭协作烹饪，践行劳动教育。',
+      theme: '农耕实践', grades: ['小学低年级', '小学中年级', '亲子'], format: '亲子活动',
+      duration: '3 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 8, maxCapacity: 32, studentPrice: 158, adultPrice: 118, sales: 192, imgKey: 'fengju',
+      objectives: ['乘观光小火车实地观察永湖田园肌理与当季农作物分布', '参与新鲜时蔬采摘、食材清洗及乡村大锅饭协作烹饪', '深化珍惜粮食与尊重劳动的价值观教育'],
+      itinerary: [
+        { time: '09:00-09:30', desc: '搭乘凤之翼观光小火车巡游稻田，完成沿途农作物观察记录' },
+        { time: '09:30-10:10', desc: '走进种植菜园与农产品点位，按任务清单采摘当季时蔬' },
+        { time: '10:10-11:20', desc: '亲子协作清洗切配，在农技导师指导下烹制乡村大锅饭' },
+        { time: '11:20-12:00', desc: '共享劳动午餐并开展珍惜粮食主题交流总结' }
+      ],
+      feeIncluded: '观光小火车体验票、大锅饭全套食材与灶具、导师指导费及平台统一意外险',
+      feeExcluded: '往返交通费用及农产品自愿采购费用'
+    },
+    {
+      id: 'C003', venueId: 'V002', village: '大坑村', status: 'active',
+      title: '大坑水库湿地生态观察与水质科考实践课',
+      summary: '结合环湖湿地实地采样、水质理化检测与净水装置制作，培养学生科学探究与生态保护意识。',
+      theme: '自然生态', grades: ['小学中年级', '小学高年级', '初中', '高中'], format: '一日研学',
+      duration: '5.5 小时（全天，含午休）', allowedSlots: ['fullday'],
+      minGroup: 12, maxCapacity: 35, studentPrice: 248, adultPrice: 128, sales: 118, imgKey: 'dakeng',
+      objectives: ['学习使用便携水质检测工具测定水体酸碱度与溶解氧指标', '辨识大坑水库周边常见湿地植物与鸟类特征', '合作完成《大坑水库生态保护调研记录》'],
+      itinerary: [
+        { time: '09:00-09:20', desc: '生态导入与规范培训：明确水源保护区规则及采样工具使用方法' },
+        { time: '09:20-11:15', desc: '环湖湿地定点科考：分组望远镜观鸟与多点位水质指标实测' },
+        { time: '11:30-13:00', desc: '营地营养简餐与午间自然笔记整理' },
+        { time: '13:00-14:45', desc: '水质数据比对分析与简易物理净水装置制作及过滤实测' },
+        { time: '14:45-15:30', desc: '小组调研成果汇报、导师点评及结营总结' }
+      ],
+      feeIncluded: '水质检测实验教具借用、望远镜使用、营地午餐、导师授课费及平台统一意外险',
+      feeExcluded: '往返大坑村交通费用'
+    },
+    {
+      id: 'C004', venueId: 'V002', village: '大坑村', status: 'active',
+      title: '大坑环湖绿道生态徒步与山顶营地拓展营',
+      summary: '开展环湖绿道精选路段生态徒步、山顶营地帐篷搭建及无痕山林实践，锤炼团队协作与独立能力。',
+      theme: '户外拓展', grades: ['小学高年级', '初中', '高中', '亲子'], format: '多日营',
+      duration: '2 天 1 夜（多日营）', allowedSlots: ['fullday'],
+      minGroup: 10, maxCapacity: 24, studentPrice: 528, adultPrice: 348, sales: 74, imgKey: 'dakeng',
+      objectives: ['掌握户外徒步编队规范、体能分配节奏与沿途生态观察方法', '独立完成户外帐篷搭建、基础绳结应用与无痕山林环保实践', '在团队协作任务与夜间星空观测中提升抗挫力与集体意识'],
+      itinerary: [
+        { time: '第一日 09:00-11:45', desc: '安全热身与编队分工，完成环湖绿道 5 公里精选段生态徒步与植物打卡' },
+        { time: '第一日 14:00-17:00', desc: '抵达山顶营地，学习实用户外绳结并分组协作搭建露营帐篷' },
+        { time: '第一日 19:00-21:00', desc: '营地分享交流、天文望远镜星空观测与夜间自然听音' },
+        { time: '第二日 08:30-11:30', desc: '晨间山脊轻徒步、无痕山林拔营整理与结营总结' }
+      ],
+      feeIncluded: '徒步手杖与任务物料、山顶露营帐篷及睡袋、营期餐饮、专业指导师与统一意外险',
+      feeExcluded: '往返交通费用及个人洗漱用品'
+    },
+    {
+      id: 'C005', venueId: 'V003', village: '彩一村', status: 'active',
+      title: '莲合万象·白莲水生植物科学探究课',
+      summary: '走进白莲种植基地，通过荷叶疏水实验与显微结构观察，系统学习水生植物生长奥秘。',
+      theme: '自然生态', grades: ['小学低年级', '小学中年级', '小学高年级', '亲子'], format: '半日课',
+      duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 8, maxCapacity: 30, studentPrice: 148, adultPrice: 78, sales: 134, imgKey: 'caiyi',
+      objectives: ['通过科学实验与显微观察，理解荷叶自洁效应与莲藕通气组织结构', '掌握水生植物与陆生植物的主要形态差异', '独立完成一份植物叶脉标本制作与观察记录'],
+      itinerary: [
+        { time: '09:00-09:15', desc: '莲合万象园栈道简短导赏，提出白莲生长周期探究问题' },
+        { time: '09:15-10:15', desc: '科学探究实操：荷叶疏水性测试与莲茎横截面显微观察' },
+        { time: '10:15-11:05', desc: '植物叶脉标本制作与科普观察图谱填写' },
+        { time: '11:05-11:30', desc: '小组探究成果展示与教师点评总结' }
+      ],
+      feeIncluded: '园区实践准入、显微教具与标本耗材、研学任务单、导师费及平台统一意外险',
+      feeExcluded: '往返彩一村交通费用'
+    },
+    {
+      id: 'C006', venueId: 'V003', village: '彩一村', status: 'active',
+      title: '荷塘清韵·传统莲茶炒制与农事手作课',
+      summary: '亲历采摘鲜叶、手工杀青、低温烘焙与礼罐封装全过程，体悟岭南传统制茶与农事美学。',
+      theme: '非遗人文', grades: ['小学中年级', '小学高年级', '亲子'], format: '亲子活动',
+      duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 8, maxCapacity: 28, studentPrice: 178, adultPrice: 108, sales: 162, imgKey: 'caiyi',
+      objectives: ['系统了解岭南花茶与莲叶茶的传统加工工艺流程', '在导师示范下完成采摘、清洗、炒青与封装全环节实践', '通过传统茶席礼仪习练，培养专注力与中华礼仪素养'],
+      itinerary: [
+        { time: '14:00-14:25', desc: '白莲基地现场辨识并采摘鲜嫩荷叶' },
+        { time: '14:25-15:30', desc: '传统茶亭制茶工坊：实操清洗切丝、手工杀青、揉捻与低温烘焙' },
+        { time: '15:30-16:10', desc: '亲子茶席奉茶礼仪习练与手作莲茶礼罐封装' },
+        { time: '16:10-16:30', desc: '品茗心得交流与合影留念' }
+      ],
+      feeIncluded: '莲茶手作全套耗材、成品礼罐一份、茶点品鉴、导师费及平台统一意外险',
+      feeExcluded: '往返彩一村交通费用'
+    },
+    {
+      id: 'C007', venueId: 'V004', village: '彩二村', status: 'active',
+      title: '彩二乡野协作·阳光草坪户外拓展实践课',
+      summary: '依托彩二村特色乡村院落与阳光草坪拓展区，开展定向寻访、体能协作与团队沟通实践课程。',
+      theme: '户外拓展', grades: ['小学低年级', '小学中年级', '小学高年级', '亲子'], format: '一日研学',
+      duration: '5.5 小时（全天，含午休）', allowedSlots: ['fullday'],
+      minGroup: 10, maxCapacity: 26, studentPrice: 218, adultPrice: 118, sales: 142, imgKey: 'caier',
+      objectives: ['通过乡村定向识图与分组协作任务锻炼体能与空间观察力', '在草坪团队挑战项目中提升分工配合与有效沟通能力', '建立户外活动安全规范意识与集体荣誉感'],
+      itinerary: [
+        { time: '09:00-09:25', desc: '特色院落集结破冰，简明讲解户外安全规范与定向地图识读' },
+        { time: '09:25-11:30', desc: '乡村定向协作任务：分组完成村落点位打卡与团队解谜挑战' },
+        { time: '11:45-13:15', desc: '特色乡村院落简餐与午间休整' },
+        { time: '13:15-15:00', desc: '阳光草坪团队拓展项目（协作运送、信任接力、障碍突破）' },
+        { time: '15:00-15:30', desc: '团队复盘总结与结营表彰' }
+      ],
+      feeIncluded: '草坪拓展教具与定向任务物料、院落午餐、指导师费及平台统一意外险',
+      feeExcluded: '往返彩二村交通费用'
+    },
+    {
+      id: 'C008', venueId: 'V004', village: '彩二村', status: 'active',
+      title: '彩二院落·岭南传统手工艺与乡土美学课程',
+      summary: '深入彩二特色乡村院落与传统手工艺点位，研习岭南民居营造智慧并亲手制作传统竹编或草木染作品。',
+      theme: '非遗人文', grades: ['小学中年级', '小学高年级', '初中', '亲子'], format: '半日课',
+      duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'],
+      minGroup: 8, maxCapacity: 25, studentPrice: 158, adultPrice: 88, sales: 96, imgKey: 'caier',
+      objectives: ['观察岭南乡村院落的青砖灰瓦构造与通风采光营造智慧', '掌握传统竹编或天然草木染的核心手工技法', '独立完成一件兼具实用性与乡土美学的手工艺作品'],
+      itinerary: [
+        { time: '09:00-09:20', desc: '彩二特色乡村院落导赏：精讲岭南青砖灰瓦与通风采光构造特点' },
+        { time: '09:20-11:00', desc: '传统手工艺实操：在手艺人指导下独立完成竹编或草木染制作' },
+        { time: '11:00-11:30', desc: '作品陈列互评、创作分享及成品封装带回' }
+      ],
+      feeIncluded: '传统手工艺全套材料与工具、院落茶点、导师授课费及平台统一意外险',
+      feeExcluded: '往返彩二村交通费用'
+    },
+    {
+      id: 'C009', venueId: 'V005', village: '吊沥村', status: 'active',
+      title: '吊沥水田农耕劳作与乡土农业实践课',
+      summary: '走进吊沥村传统农田，亲身参与水田慈菇采挖劳作与农事科普实验，深入体悟岭南农耕智慧。',
+      theme: '农耕实践', grades: ['小学低年级', '小学中年级', '小学高年级', '初中'], format: '一日研学',
+      duration: '5.5 小时（全天，含午休）', allowedSlots: ['fullday'],
+      minGroup: 12, maxCapacity: 36, studentPrice: 218, adultPrice: 108, sales: 184, imgKey: 'diaoli',
+      objectives: ['走进传统农田现场，了解永湖特色水生作物慈菇的生长周期与栽培特点', '规范穿戴农事护具下田，亲身体验水田农耕劳作与传统农具使用', '品尝地道农家餐食，树牢粮食安全与劳动光荣意识'],
+      itinerary: [
+        { time: '09:00-09:20', desc: '田间导入：农技导师精讲水田耕作要点与下田安全规范' },
+        { time: '09:20-11:20', desc: '穿戴水鞋与手套下田，分组开展水田慈菇采挖与农具实操' },
+        { time: '11:30-13:15', desc: '清洗换装、品尝永湖农家午餐并午间休整' },
+        { time: '13:15-14:45', desc: '慈菇淀粉提取科普实验与农事观察记录整理' },
+        { time: '14:45-15:30', desc: '农耕实践复盘并分发亲手采挖的新鲜慈菇伴手礼' }
+      ],
+      feeIncluded: '水鞋与劳作手套借用、农家午餐、采挖慈菇伴手礼一份、导师费及平台统一意外险',
+      feeExcluded: '往返吊沥村交通费用及自备替换衣物'
+    },
+    {
+      id: 'C010', venueId: 'V005', village: '吊沥村', status: 'active',
+      title: '永湖五村全域联动·乡土调研与农耕实践营',
+      summary: '横跨永湖五村典型点位，融合农田调研、水生生态采样与乡村微改造模型共创，开展项目式学习。',
+      theme: '农耕实践', grades: ['小学高年级', '初中', '高中'], format: '多日营',
+      duration: '2 天 1 夜（五村联动）', allowedSlots: ['fullday'],
+      minGroup: 15, maxCapacity: 30, studentPrice: 598, adultPrice: 358, sales: 89, imgKey: 'diaoli',
+      objectives: ['联动走访永湖五村，全面认识新时代乡村振兴与生态文旅融合实践', '完成吊沥农田记录、彩一莲塘采样与彩二院落空间测绘任务', '通过项目式学习（PBL）提升实地调研、协作建模与公开汇报能力'],
+      itinerary: [
+        { time: '第一日 09:00-11:45', desc: '凤咀村开元堂开营授旗与古建简访，随后赴吊沥村开展水田农耕实地调研' },
+        { time: '第一日 14:00-17:00', desc: '彩一村莲合万象园水生植物采样及彩二村特色院落空间测绘' },
+        { time: '第一日 19:00-20:45', desc: '大坑村营地小组研讨，整合绘制《永湖五村乡土观察图谱》' },
+        { time: '第二日 08:30-11:30', desc: '乡村微改造沙盘搭建、课题成果汇报答辩与结营总结' }
+      ],
+      feeIncluded: '五村间短驳接驳车、营地住宿与餐饮、调研手册及建模教具、双导师费与统一意外险',
+      feeExcluded: '出发地往返永湖镇大交通费用'
+    }
+  ];
+}
 
 function createDefaultSeed() {
   return {
+    courses: createDefaultCourses(),
     venues: [
       {
         id: 'V001', status: 'approved',
@@ -85,7 +279,7 @@ function createDefaultSeed() {
     instructors: [
       {
         id: 'I001', status: 'approved', showCertNo: true,
-        name: '陈师傅（非遗传承人·示例）', initial: '陈', color: 'bg-[#C86442]',
+        name: '陈师傅（非遗传承人·示例）', initial: '陈', color: 'bg-[#7A352C]',
         category: '非遗传承人', themes: ['非遗人文'],
         certNo: 'GD-FY-2021-0842', phone: '13800139001',
         bio: '从事惠阳麒麟舞与客家皆歌传承工作十八年，擅长将传统礼仪、鼓点节拍与中小学互动实践有机融合，累计授课逾百场。',
@@ -94,7 +288,7 @@ function createDefaultSeed() {
       },
       {
         id: 'I002', status: 'approved', showCertNo: true,
-        name: '林导师（教学指导师·示例）', initial: '林', color: 'bg-[#3D6B59]',
+        name: '林导师（教学指导师·示例）', initial: '林', color: 'bg-[#2B4C7E]',
         category: '教学指导师', themes: ['自然生态', '农耕实践'],
         certNo: 'YX-JS-2023-1105', phone: '13800139002',
         bio: '持有研学旅行指导师资格证书，具备植物学专业背景，主讲大坑水库湿地生态观察及彩一村白莲水生植物科普课程。',
@@ -103,7 +297,7 @@ function createDefaultSeed() {
       },
       {
         id: 'I003', status: 'approved', showCertNo: false,
-        name: '周教练（活动指导师·示例）', initial: '周', color: 'bg-[#B88943]',
+        name: '周教练（活动指导师·示例）', initial: '周', color: 'bg-[#8C6812]',
         category: '活动指导师', themes: ['户外拓展', '自然生态'],
         certNo: 'HW-AQ-2022-0391', phone: '13800139003',
         bio: '持有红十字救护员证及户外运动指导资质，负责大坑环湖绿道徒步安全领队、山顶营地露营教学及彩二阳光草坪户外团队拓展。',
@@ -112,7 +306,7 @@ function createDefaultSeed() {
       },
       {
         id: 'I004', status: 'approved', showCertNo: true,
-        name: '黄农技师（农技导师·示例）', initial: '黄', color: 'bg-[#4A6B49]',
+        name: '黄农技师（农技导师·示例）', initial: '黄', color: 'bg-[#334155]',
         category: '农技导师', themes: ['农耕实践'],
         certNo: 'NJ-YH-2020-0118', phone: '13800139004',
         bio: '永湖本地资深农业技术推广人员，熟悉慈菇生长周期及传统稻作农事，长期指导中小学生开展农田劳作与乡村美食实践。',
@@ -121,7 +315,7 @@ function createDefaultSeed() {
       },
       {
         id: 'I005', status: 'approved', showCertNo: true,
-        name: '叶老师（教学指导师·示例）', initial: '叶', color: 'bg-[#5C6F68]',
+        name: '叶老师（教学指导师·示例）', initial: '叶', color: 'bg-[#475569]',
         category: '教学指导师', themes: ['非遗人文', '自然生态'],
         certNo: 'YX-CY-2024-0520', phone: '13800139005',
         bio: '长期从事传统茶艺与乡土手工艺课程研发，主讲彩一村传统莲茶炒制、彩二村岭南手工艺及亲子美学实践课程。',
@@ -130,7 +324,7 @@ function createDefaultSeed() {
       },
       {
         id: 'I006', status: 'approved', showCertNo: false,
-        name: '吴指导师（活动指导师·示例）', initial: '吴', color: 'bg-[#1E2F26]',
+        name: '吴指导师（活动指导师·示例）', initial: '吴', color: 'bg-[#14213D]',
         category: '活动指导师', themes: ['农耕实践', '户外拓展', '非遗人文'],
         certNo: 'YX-HD-2024-0612', phone: '13800139006',
         bio: '拥有六年中小学多日研学营地统筹管理经验，擅长五村跨区域联动课程组织、安全秩序管控及结营复盘引导。',
@@ -189,8 +383,6 @@ function createDefaultSeed() {
   };
 }
 
-let initPromise = null;
-
 async function initDatabase() {
   if (initPromise) return initPromise;
   initPromise = _doInitDatabase();
@@ -200,7 +392,6 @@ async function initDatabase() {
 async function _doInitDatabase() {
   const connStr = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!connStr) {
-    console.log('[DB] 未检测到 DATABASE_URL，当前以临时内存模式运行（在 Vercel Storage 添加 Neon PostgreSQL 后自动启用永久存储）');
     memStore = createDefaultSeed();
     usingPostgres = false;
     return;
@@ -231,12 +422,13 @@ async function _doInitDatabase() {
     );
   `);
 
-  const res = await pool.query('SELECT key FROM app_state WHERE key = $1', ['main']);
+  const res = await pool.query('SELECT payload FROM app_state WHERE key = $1', ['main']);
   if (res.rowCount === 0) {
     await pool.query('INSERT INTO app_state (key, payload) VALUES ($1, $2)', ['main', JSON.stringify(createDefaultSeed())]);
-    console.log('[DB] PostgreSQL 初始化成功，已自动写入永湖研学首批试点数据');
-  } else {
-    console.log('[DB] 已成功连接 PostgreSQL 数据库');
+  } else if (!Array.isArray(res.rows[0].payload.courses)) {
+    // Seamless migration for existing Neon DBs created before courses were persisted
+    const upgraded = { ...res.rows[0].payload, courses: createDefaultCourses() };
+    await pool.query('UPDATE app_state SET payload = $1, updated_at = NOW() WHERE key = $2', [JSON.stringify(upgraded), 'main']);
   }
   usingPostgres = true;
 }
@@ -247,11 +439,15 @@ async function loadData() {
   return res.rows[0].payload;
 }
 
-// Atomic transactional update using PostgreSQL SELECT ... FOR UPDATE row lock
+async function getAuditLogs(limit = 30) {
+  if (!usingPostgres) return [];
+  const res = await pool.query('SELECT id, action, detail, created_at FROM audit_logs ORDER BY id DESC LIMIT $1', [limit]);
+  return res.rows;
+}
+
 async function runTransaction(mutatorFn, auditAction = null, auditDetail = '') {
   if (!usingPostgres) {
-    const result = await mutatorFn(memStore);
-    return result;
+    return await mutatorFn(memStore);
   }
   const client = await pool.connect();
   try {
@@ -276,6 +472,7 @@ async function runTransaction(mutatorFn, auditAction = null, auditDetail = '') {
 module.exports = {
   initDatabase,
   loadData,
+  getAuditLogs,
   runTransaction,
   isPostgres: () => usingPostgres
 };
