@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>永湖研学平台 · 惠阳永湖五村中小学研学实践平台</title>
+  <title>万物研习 永湖研学实践平台</title>
+  <meta property="og:title" content="万物研习 永湖研学实践平台" />
+  <meta property="og:description" content="查阅永湖研学课程、实景基地与实践行程。" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -96,7 +98,7 @@
   <div id="mode-return-bar" class="hidden bg-[#14213D] text-slate-200 text-xs border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-3">
       <button data-mode="web" class="inline-flex items-center gap-1.5 text-slate-200 hover:text-white font-medium transition">
-        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>返回永湖研学展示站
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>返回万物研习官网
       </button>
       <div class="flex items-center gap-2">
         <button data-mode="mini" class="mode-btn px-3 py-1 rounded-md font-medium transition">小程序端</button>
@@ -118,8 +120,8 @@
           </svg>
         </div>
         <div>
-          <div class="font-bold text-[#14213D] text-base leading-none tracking-tight">永湖研学</div>
-          <div class="text-[11px] text-slate-400 mt-1">永湖五村研学实践平台</div>
+          <div class="font-bold text-[#14213D] text-base leading-none tracking-tight">万物研习</div>
+          <div class="text-[11px] text-slate-400 mt-1">永湖研学实践平台</div>
         </div>
       </button>
 
@@ -186,10 +188,10 @@
                 <path d="M9 11.5V15.5M12 11.5V15.5M15 11.5V15.5M7.5 15.8H16.5" stroke="#F5EDD6" stroke-width="1.4" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="text-white font-bold text-xl">永湖研学平台</span>
+            <span class="text-white font-bold text-xl">万物研习 永湖研学实践平台</span>
           </div>
           <p class="text-sm text-stone-300/85 leading-relaxed max-w-md">
-            立足惠阳区永湖镇五村（凤咀村、大坑村、彩一村、彩二村、吊沥村）生态与非遗文化资源，面向中小学、幼儿园及亲子家庭提供标准化、可追溯、规范有序的沉浸式研学实践服务。
+            立足惠阳区永湖镇的生态与非遗文化资源，面向中小学、幼儿园及亲子家庭提供标准化、可追溯、规范有序的沉浸式研学实践服务。
           </p>
           <div class="mt-4 flex flex-wrap gap-2 text-xs font-medium">
             <span class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#F5EDD6]">微信支付官方渠道</span>
@@ -201,7 +203,7 @@
           <h4 class="text-white font-semibold text-sm mb-3">平台栏目</h4>
           <ul class="space-y-2 text-sm">
             <li><button data-nav="courses" class="hover:text-[#F5EDD6] transition">研学课程中心</button></li>
-            <li><button data-nav="venues" class="hover:text-[#F5EDD6] transition">永湖五村场地库</button></li>
+            <li><button data-nav="venues" class="hover:text-[#F5EDD6] transition">永湖场地库</button></li>
             <li><button data-nav="instructors" class="hover:text-[#F5EDD6] transition">认证研学讲师</button></li>
             <li><button data-nav="custom" class="hover:text-[#F5EDD6] transition">学校与团体定制</button></li>
             <li><button data-nav="safety" class="hover:text-[#F5EDD6] transition">安全须知与退改规则</button></li>
@@ -219,7 +221,7 @@
         </div>
       </div>
       <div class="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400">
-        <span>© 2026 永湖研学平台 · 惠阳区永湖镇五村研学运营中心</span>
+        <span>© 2026 万物研习 永湖研学实践平台</span>
         <div class="flex items-center gap-4">
           <button data-mode="mini" class="hover:text-white transition">小程序预约体验端</button>
           <span class="text-slate-600">|</span>
@@ -296,7 +298,7 @@ const EXPLORER_DIRECTIONS = [
   { id: '非遗人文', icon: 'landmark', badgeCls: 'icon-badge-terracotta', title: '非遗人文探索', desc: '开元堂围屋、麒麟舞与传统手作', courseIds: ['C011', 'C001', 'C006', 'C008'], note: '推荐参与凤咀村开元堂姓氏与客家建筑研学、麒麟舞非遗体验及彩二村传统手工艺课程。' },
   { id: '自然生态', icon: 'microscope', badgeCls: 'icon-badge-sage', title: '自然生态观察', desc: '湿地水质科考与白莲探究', courseIds: ['C003', 'C005'], note: '推荐参与大坑水库湿地生态观察及彩一村白莲水生植物科普，培养科学探究素养。' },
   { id: '户外拓展', icon: 'bike', badgeCls: 'icon-badge-ochre', title: '户外运动拓展', desc: '环湖绿道徒步、露营与团队拓展', courseIds: ['C004', 'C007'], note: '推荐参与大坑村环湖绿道生态徒步露营及彩二村阳光草坪户外团队拓展课程。' },
-  { id: '农耕实践', icon: 'wheat', badgeCls: 'icon-badge-sage', title: '农耕实践体验', desc: '吊沥慈菇劳作与乡村大锅饭', courseIds: ['C002', 'C009', 'C010'], note: '推荐参与吊沥村水田慈菇农耕劳作、凤咀村乡村大锅饭及五村联动农耕实践营。' }
+  { id: '农耕实践', icon: 'wheat', badgeCls: 'icon-badge-sage', title: '农耕实践体验', desc: '吊沥慈菇劳作与乡村大锅饭', courseIds: ['C002', 'C009', 'C010'], note: '推荐参与吊沥村水田慈菇农耕劳作、凤咀村乡村大锅饭及乡土调研与农耕实践营。' }
 ];
 
 const THEMES = ['农耕实践', '自然生态', '非遗人文', '户外拓展'];
@@ -339,7 +341,7 @@ const state = {
   passportStamps: ['凤咀村'],
   selectedVibe: '非遗人文',
   vibeCourseIndex: 0,
-  guideNote: '欢迎访问永湖研学平台。点击下方五村打卡节点，即可点亮对应村落研学印记并查阅特色课程。',
+  guideNote: '欢迎访问万物研习永湖研学实践平台。点击下方研学打卡点，即可点亮对应村落研学印记并查阅特色课程。',
 
   courseFilter: { q: '', village: '', theme: '', grade: '', format: '', sort: 'default' },
   venueFilter: { type: '', village: '', capacity: '', grade: '' },
@@ -378,7 +380,7 @@ const state = {
       capacity: 200,
       grades: ['小学低年级', '小学中年级', '小学高年级', '亲子'],
       facilities: ['开元堂客家围屋', '观光小火车站台', '非遗展演厅', '乡村大锅饭灶台', '凤鸣驿站休憩区', '大巴停车场'],
-      intro: '永湖五村研学核心门户基地，整合清康熙年间开元堂围屋、凤之翼观光小火车、凤鸣驿站及非遗传习空间，适用于姓氏与客家建筑研学、非遗体验及乡村美食劳动课程。',
+      intro: '永湖研学核心门户基地，整合清康熙年间开元堂围屋、凤之翼观光小火车、凤鸣驿站及非遗传习空间，适用于姓氏与客家建筑研学、非遗体验及乡村美食劳动课程。',
       images: [IMAGES.fengju, IMAGES.hero]
     },
     {
@@ -499,7 +501,7 @@ const state = {
       name: '吴指导师（活动指导师·示例）', initial: '吴', color: 'bg-[#14213D]',
       category: '活动指导师', themes: ['农耕实践', '户外拓展', '非遗人文'],
       certNo: 'YX-HD-2024-0612', phone: '13800139006',
-      bio: '拥有六年中小学多日研学营地统筹管理经验，擅长五村跨区域联动课程组织、安全秩序管控及结营复盘引导。',
+      bio: '拥有六年中小学多日研学营地统筹管理经验，擅长跨点位研学课程组织、安全秩序管控及结营复盘引导。',
       boundCourses: ['C001', 'C002', 'C004', 'C007', 'C009', 'C010'],
       restSlots: []
     },
@@ -699,20 +701,20 @@ const state = {
     },
     {
       id: 'C010', venueId: 'V005', village: '吊沥村',
-      title: '永湖五村全域联动·乡土调研与农耕实践营',
-      summary: '横跨永湖五村典型点位，融合农田调研、水生生态采样与乡村微改造模型共创，开展项目式学习。',
+      title: '永湖乡土调研与农耕实践营',
+      summary: '横跨永湖典型点位，融合农田调研、水生生态采样与乡村微改造模型共创，开展项目式学习。',
       theme: '农耕实践', grades: ['小学高年级', '初中', '高中'], format: '多日营',
-      duration: '2 天 1 夜（五村联动）', allowedSlots: ['fullday'],
+      duration: '2 天 1 夜（跨点位）', allowedSlots: ['fullday'],
       minGroup: 15, maxCapacity: 30, studentPrice: 598, adultPrice: 358, sales: 89,
       img: IMAGES.diaoli,
-      objectives: ['联动走访永湖五村，全面认识新时代乡村振兴与生态文旅融合实践', '完成吊沥农田记录、彩一莲塘采样与彩二院落空间测绘任务', '通过项目式学习（PBL）提升实地调研、协作建模与公开汇报能力'],
+      objectives: ['联动走访永湖，全面认识新时代乡村振兴与生态文旅融合实践', '完成吊沥农田记录、彩一莲塘采样与彩二院落空间测绘任务', '通过项目式学习（PBL）提升实地调研、协作建模与公开汇报能力'],
       itinerary: [
         { time: '第一日 09:00-11:45', desc: '凤咀村开元堂开营授旗与古建简访，随后赴吊沥村开展水田农耕实地调研' },
         { time: '第一日 14:00-17:00', desc: '彩一村莲合万象园水生植物采样及彩二村特色院落空间测绘' },
-        { time: '第一日 19:00-20:45', desc: '大坑村营地小组研讨，整合绘制《永湖五村乡土观察图谱》' },
+        { time: '第一日 19:00-20:45', desc: '大坑村营地小组研讨，整合绘制《永湖乡土观察图谱》' },
         { time: '第二日 08:30-11:30', desc: '乡村微改造沙盘搭建、课题成果汇报答辩与结营总结' }
       ],
-      feeIncluded: '五村间短驳接驳车、营地住宿与餐饮、调研手册及建模教具、双导师费与统一意外险',
+      feeIncluded: '研学点位间接驳、营地住宿与餐饮、调研手册及建模教具、双导师费与统一意外险',
       feeExcluded: '出发地往返永湖镇大交通费用'
     }
   ],
@@ -833,10 +835,10 @@ function stampVillage(villageId) {
     state.passportStamps.push(villageId);
     const total = state.passportStamps.length;
     state.guideNote = total === 5
-      ? '您已集齐永湖五村全部 5 枚研学印记，可前往课程中心预约实地实践。'
+      ? '您已集齐永湖全部 5 枚研学印记，可前往课程中心预约实地实践。'
       : `已点亮「${v.stampTitle}」，当前进度 ${total}/5，尚余 ${5 - total} 处村落待探索。`;
     fireConfetti(total === 5);
-    showToast(total === 5 ? '已集齐永湖五村全部 5 枚研学印记' : `已点亮「${v.name} · ${v.stampTitle}」（${total}/5）`);
+    showToast(total === 5 ? '已集齐永湖全部 5 枚研学印记' : `已点亮「${v.name} · ${v.stampTitle}」（${total}/5）`);
   } else {
     state.guideNote = `${v.name}（${v.tag}）：${v.summary}`;
     showToast(`已切换至「${v.name}」资源导览`);
@@ -1033,16 +1035,16 @@ function renderHomeView() {
           <div class="lg:col-span-6 space-y-6">
             <div class="flex items-center gap-2.5 text-xs font-medium text-slate-500 tracking-wide">
               <span class="w-6 h-[2px] bg-[#B88E26] inline-block"></span>
-              <span>惠阳永湖 · 五村中小学研学实践平台</span>
+              <span>万物研习 永湖研学实践平台</span>
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-bold text-[#14213D] leading-[1.22] tracking-tight">
               行万里路，知乡土情<br/>
-              走进永湖五村研学课堂
+              走进永湖研学课堂
             </h1>
 
             <p class="text-sm sm:text-base text-slate-500 leading-relaxed max-w-lg">
-              汇聚凤咀、大坑、彩一、彩二、吊沥五村精选课程与实景基地。展示站提供课程检索与行程查阅，微信小程序支持选场次、选讲师、微信支付与核销入场。
+              汇聚永湖精选研学课程与实景基地。展示站提供课程检索与行程查阅，微信小程序支持选场次、选讲师、微信支付与核销入场。
             </p>
 
             <!-- Minimal Search Bar -->
@@ -1090,11 +1092,11 @@ function renderHomeView() {
           <!-- Right Column: Single Uninterrupted Gallery Photograph + Minimal 1-Line Passport Bar -->
           <div class="lg:col-span-6 space-y-4">
             <div class="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[4/3]">
-              <img src="${IMAGES.hero}" alt="永湖五村研学全景" class="w-full h-full object-cover" />
+              <img src="${IMAGES.hero}" alt="永湖研学全景" class="w-full h-full object-cover" />
               <div class="absolute inset-0 bg-gradient-to-t from-[#14213D]/60 via-transparent to-transparent"></div>
               <div class="absolute bottom-5 left-5 right-5 flex items-end justify-between text-white">
                 <div>
-                  <div class="text-[11px] text-white/80 tracking-wider">永湖五村实景基地</div>
+                  <div class="text-[11px] text-white/80 tracking-wider">永湖实景基地</div>
                   <div class="text-base font-semibold mt-0.5">${state.courses.length} 门研学课程 · ${approvedVenues.length} 处实景场地</div>
                 </div>
                 <span class="text-xs text-[#F5EDD6] font-medium">惠阳 · 永湖镇</span>
@@ -1104,7 +1106,7 @@ function renderHomeView() {
             <!-- Minimal 1-Line Five-Village Stamp Strip -->
             <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#F7F8FA] border border-slate-200/70 text-xs">
               <div class="flex items-center gap-3 flex-wrap">
-                <span class="text-slate-400 font-medium">五村印记</span>
+                <span class="text-slate-400 font-medium">研学印记</span>
                 ${VILLAGES.map(v => {
                   const collected = state.passportStamps.includes(v.id);
                   return `
@@ -1164,7 +1166,7 @@ function renderHomeView() {
       <div class="flex items-end justify-between gap-4 mb-7">
         <div>
           <div class="text-xs text-[#B88E26] font-semibold tracking-wider">永湖首批内容来源</div>
-          <h2 class="text-2xl font-bold text-[#14213D] mt-1">永湖五村研学资源</h2>
+          <h2 class="text-2xl font-bold text-[#14213D] mt-1">永湖研学资源</h2>
         </div>
         <button data-nav="venues" class="text-xs font-medium text-slate-500 hover:text-[#14213D] inline-flex items-center gap-1 transition">
           全部 ${approvedVenues.length} 处场地 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -1346,7 +1348,7 @@ function renderCoursesView() {
       <div class="tactile-panel p-5 mb-7 space-y-3.5 bg-white">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-stone-500 w-14 shrink-0">所在村落</span>
-          <button data-cf-key="village" data-cf-val="" class="${chipCls(f.village === '')}">全部五村</button>
+          <button data-cf-key="village" data-cf-val="" class="${chipCls(f.village === '')}">全部地点</button>
           ${VILLAGES.map(v => `<button data-cf-key="village" data-cf-val="${v.id}" class="${chipCls(f.village === v.id)}">${v.name}</button>`).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -1411,7 +1413,7 @@ function renderVenuesView() {
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <span class="inline-block px-3 py-1 rounded-full bg-[#EBF0F7] text-xs font-semibold text-[#14213D]">实景实践场地库</span>
-          <h1 class="text-2xl sm:text-3xl font-bold text-[#14213D] mt-2">永湖五村研学场地库</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[#14213D] mt-2">永湖研学场地库</h1>
           <p class="text-xs sm:text-sm text-stone-600 mt-1">所有展示场地均已通过平台资质与安全审核；未通过审核的场地不予展示</p>
         </div>
         <button data-open-onboarding="venue" class="tactile-btn px-4 py-2.5 rounded-2xl bg-[#F5EDD6] hover:bg-[#EADBB4] text-[#14213D] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 self-start">
@@ -1594,7 +1596,7 @@ function renderCustomView() {
             <div>
               <label class="block text-xs font-semibold text-[#14213D] mb-1.5">意向研学主题（最多选择 4 项）*</label>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                ${['农耕实践', '自然生态', '非遗人文', '户外拓展', '五村联动调研', '乡村美食劳动'].map(th => `
+                ${['农耕实践', '自然生态', '非遗人文', '户外拓展', '在地调研', '乡村美食劳动'].map(th => `
                   <label class="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-[#FBF6E8] text-xs font-medium text-[#14213D]">
                     <input type="checkbox" name="themes" value="${th}" class="custom-theme-cb rounded text-[#14213D]" />
                     <span>${th}</span>
@@ -1667,7 +1669,7 @@ function renderCustomView() {
             <ol class="space-y-3.5 text-xs text-stone-300">
               <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-[#F5EDD6] text-[#14213D] font-bold flex items-center justify-center shrink-0">1</span><div><strong class="text-white">待接单</strong>：线上提交需求，即时同步至管理后台</div></li>
               <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-[#2B4C7E] text-white font-bold flex items-center justify-center shrink-0">2</span><div><strong class="text-white">沟通中</strong>：运营专员致电核实人数、学段及交通安排</div></li>
-              <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-[#7A352C] text-white font-bold flex items-center justify-center shrink-0">3</span><div><strong class="text-white">已出方案</strong>：出具永湖五村定制行程表与详细报价</div></li>
+              <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-[#7A352C] text-white font-bold flex items-center justify-center shrink-0">3</span><div><strong class="text-white">已出方案</strong>：出具永湖定制行程表与详细报价</div></li>
               <li class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white text-[#14213D] font-bold flex items-center justify-center shrink-0">4</span><div><strong class="text-white">已成交</strong>：锁定场地与认证讲师，开课前补交投保名单</div></li>
             </ol>
           </div>
@@ -1717,7 +1719,7 @@ function renderSafetyView() {
           <ul class="space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
             <li>• <strong>平台统一投保：</strong>所有上线研学课程均由平台为参训学生及陪同成人统一投保意外伤害险，保险费用已计入课程标价。</li>
             <li>• <strong>名单汇总机制：</strong>开课前由运营人员汇总确认参训名单并完成出单；团体订单支持先预约总人数，开课前 24 小时补交名单。</li>
-            <li>• <strong>现场应急保障：</strong>五村各实践场地均配备基础急救药箱，大坑水库与彩二户外场地配备持证救护人员值守。</li>
+            <li>• <strong>现场应急保障：</strong>各实践场地均配备基础急救药箱，大坑水库与彩二户外场地配备持证救护人员值守。</li>
           </ul>
         </div>
         <div class="tactile-panel p-6 bg-white">
@@ -1731,7 +1733,7 @@ function renderSafetyView() {
       </div>
 
       <div class="tactile-panel p-6 bg-white">
-        <h2 class="text-base font-bold text-[#14213D] mb-3">四、永湖五村户外行前安全指引</h2>
+        <h2 class="text-base font-bold text-[#14213D] mb-3">四、永湖户外行前安全指引</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-600">
           <div class="p-4 rounded-2xl bg-[#F4F5F7] border border-stone-200/80">
             <div class="font-bold text-sm text-[#14213D] mb-1">涉水与农田实践安全（大坑 / 彩一 / 吊沥）</div>
@@ -1758,10 +1760,10 @@ function openPassportModal() {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
       <div class="flex items-center gap-4 mb-5">
-        <img src="${IMAGES.mascot}" alt="永湖研学导览形象" class="w-16 h-16 rounded-2xl border border-stone-200 bg-[#EEF1F5]" />
+        <img src="${IMAGES.mascot}" alt="万物研习导览形象" class="w-16 h-16 rounded-2xl border border-stone-200 bg-[#EEF1F5]" />
         <div>
-          <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[11px] font-semibold text-[#14213D]">永湖五村研学通关记录</span>
-          <h2 class="text-xl font-bold text-[#14213D] mt-1">永湖五村数字研学护照（${collected}/5）</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[11px] font-semibold text-[#14213D]">永湖研学通关记录</span>
+          <h2 class="text-xl font-bold text-[#14213D] mt-1">永湖数字研学护照（${collected}/5）</h2>
         </div>
       </div>
 
@@ -1789,7 +1791,7 @@ function openPassportModal() {
 
       <div class="p-3.5 rounded-2xl ${collected === 5 ? 'bg-[#14213D] text-[#F5EDD6]' : 'bg-[#FBF6E8] text-[#14213D]'} text-xs font-semibold text-center">
         ${collected === 5
-          ? '您已集齐永湖五村全部 5 枚研学印记，欢迎通过课程中心预约实地实践课程。'
+          ? '您已集齐永湖全部 5 枚研学印记，欢迎通过课程中心预约实地实践课程。'
           : `当前已点亮 ${collected} 处村落印记，尚余 ${5 - collected} 处可继续探索。`}
       </div>
     </div>
@@ -1972,7 +1974,7 @@ function openMiniQRModal(courseId = null) {
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF0F7] text-[#14213D] text-xs font-semibold mb-3">
         <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>微信小程序扫码预约
       </div>
-      <h3 class="text-lg font-bold text-[#14213D]">进入「永湖研学」微信小程序</h3>
+      <h3 class="text-lg font-bold text-[#14213D]">进入研学预约微信小程序</h3>
       <p class="text-xs text-stone-600 mt-1">使用微信扫描下方二维码，直达同一课程完成场次选择与支付</p>
       <div class="my-5 flex justify-center">
         ${renderMiniQRSVG(`MINI-${c.id}`, 160)}
@@ -1993,7 +1995,7 @@ function openOnboardingModal(defaultTab = 'venue') {
   openModal(`
     <div class="p-6 sm:p-7 relative">
       <button onclick="closeModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white border border-stone-200 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-      <h2 class="text-xl font-bold text-[#14213D]">永湖研学平台 · 线上入驻申请</h2>
+      <h2 class="text-xl font-bold text-[#14213D]">万物研习 · 线上入驻申请</h2>
       <p class="text-xs text-stone-600 mt-1">提交资料后将进入平台运营审核流程，审核通过后方可在前台展示与接单。</p>
 
       <div class="flex gap-2 mt-4 mb-5 p-1.5 bg-[#F4F5F7] border border-stone-200 rounded-2xl">
@@ -2109,7 +2111,7 @@ function renderMiniProgramView() {
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF0F7] text-[#14213D] text-xs font-semibold mb-2">
               <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>交易闭环模拟端
             </span>
-            <h2 class="text-lg font-bold text-[#14213D]">「永湖研学」微信小程序端</h2>
+            <h2 class="text-lg font-bold text-[#14213D]">万物研习研学预约</h2>
             <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">
               按照执行版需求设计：展示站承担课程展示与导流，<strong>选场次、选讲师、微信支付、核销码及讲师档期管理</strong>均于小程序端完成，并与后台数据实时同步。
             </p>
@@ -2125,7 +2127,7 @@ function renderMiniProgramView() {
           <div class="w-full max-w-[430px] bg-[#F4F5F7] rounded-[2.4rem] border-[6px] border-[#14213D] shadow-2xl overflow-hidden flex flex-col min-h-[680px]">
             <div class="bg-[#14213D] text-white px-5 py-3.5 flex items-center justify-between">
               <div class="font-semibold text-sm flex items-center gap-1.5">
-                <i data-lucide="compass" class="w-4 h-4 text-[#F5EDD6]"></i>永湖研学小程序
+                <i data-lucide="compass" class="w-4 h-4 text-[#F5EDD6]"></i>微信小程序
               </div>
               <div class="flex items-center gap-2 text-[11px] bg-white/15 px-2.5 py-1 rounded-full">
                 <span>•••</span><span class="w-px h-3 bg-white/30"></span><span>◎</span>
@@ -2660,7 +2662,7 @@ function renderAdminView() {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 class="text-2xl font-bold text-[#14213D]">永湖研学 · 运营管理后台</h1>
+          <h1 class="text-2xl font-bold text-[#14213D]">万物研习 · 运营管理后台</h1>
           <p class="text-xs text-slate-500 mt-1">集中处理课程库存、入驻审核、核销码核销、讲师改派调度及定制线索跟进</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -3367,7 +3369,7 @@ document.addEventListener('click', async e => {
     const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = '永湖研学_投保名单导出.csv'; a.click();
+    a.href = url; a.download = '万物研习_投保名单导出.csv'; a.click();
     URL.revokeObjectURL(url);
     showToast('已导出投保名单 CSV 文件，系统已记录操作日志');
     return;
@@ -3775,6 +3777,15 @@ window.__handleAdminLogin = async function(password) {
   }
 };
 
+function updateCatalogWording(text) {
+  if (typeof text !== 'string') return text;
+  return text.replaceAll('永湖五村全域联动·', '永湖')
+    .replaceAll('永湖五村', '永湖')
+    .replaceAll('五村跨区域联动', '跨点位研学')
+    .replaceAll('五村联动', '跨点位')
+    .replaceAll('五村间短驳接驳车', '研学点位间接驳');
+}
+
 async function hydrateFromServer() {
   try {
     const headers = {};
@@ -3792,12 +3803,23 @@ async function hydrateFromServer() {
     const imgKeyMap = { kaiyuantang: IMAGES.kaiyuantang, fengju: IMAGES.fengju, dakeng: IMAGES.dakeng, caiyi: IMAGES.caiyi, caier: IMAGES.caier, diaoli: IMAGES.diaoli };
     const villageImgMap = { '凤咀村': IMAGES.fengju, '大坑村': IMAGES.dakeng, '彩一村': IMAGES.caiyi, '彩二村': IMAGES.caier, '吊沥村': IMAGES.diaoli };
     if (Array.isArray(d.courses) && d.courses.length) {
-      state.courses = d.courses.map(c => ({ ...c, img: imgKeyMap[c.imgKey] || villageImgMap[c.village] || IMAGES.hero }));
+      state.courses = d.courses.map(c => ({
+        ...c,
+        title: updateCatalogWording(c.title),
+        summary: updateCatalogWording(c.summary),
+        duration: updateCatalogWording(c.duration),
+        objectives: c.objectives?.map(updateCatalogWording),
+        itinerary: c.itinerary?.map(step => ({ ...step, desc: updateCatalogWording(step.desc) })),
+        feeIncluded: updateCatalogWording(c.feeIncluded),
+        img: imgKeyMap[c.imgKey] || villageImgMap[c.village] || IMAGES.hero
+      }));
     }
     if (Array.isArray(d.venues)) {
-      state.venues = d.venues.map(v => ({ ...v, images: (v.images && v.images.length) ? v.images : [villageImgMap[v.village] || IMAGES.hero] }));
+      state.venues = d.venues.map(v => ({ ...v, intro: updateCatalogWording(v.intro), images: (v.images && v.images.length) ? v.images : [villageImgMap[v.village] || IMAGES.hero] }));
     }
-    if (Array.isArray(d.instructors)) state.instructors = d.instructors;
+    if (Array.isArray(d.instructors)) {
+      state.instructors = d.instructors.map(instructor => ({ ...instructor, bio: updateCatalogWording(instructor.bio) }));
+    }
     if (Array.isArray(d.orders)) {
       state.orders = d.orders.filter(order => order.id);
       state.anonymousInventory = d.orders.filter(order => !order.id);
