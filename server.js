@@ -77,7 +77,7 @@ function safeTokenEqual(a, b) {
 
 function publicOrder(order) {
   if (!order) return null;
-  const { ownerId, manageTokenHash, paymentTransactionId, ...safe } = order;
+  const { ownerId, manageTokenHash, paymentTransactionId, wechatPaymentParams, ...safe } = order;
   return safe;
 }
 
@@ -120,6 +120,16 @@ function chinaDate() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+function sessionStartsAt(date, slot) {
+  const startTime = slot === 'afternoon' ? '14:00:00' : '09:00:00';
+  return new Date(`${date}T${startTime}+08:00`).getTime();
+}
+
+function isSessionStarted(date, slot) {
+  const startAt = sessionStartsAt(date, slot);
+  return Number.isFinite(startAt) && startAt <= Date.now();
+}
+
 function rollingWeekendDates(count = 6) {
   const startMs = Date.parse(chinaDate() + 'T00:00:00Z');
   const dates = [];
@@ -140,6 +150,19 @@ function sessionDatesForCourse(course) {
   return upcomingPilot.length >= 3 ? upcomingPilot : rollingWeekendDates(6);
 }
 
+function normalizeOpenDates(value) {
+  if (value === null) return { value: null };
+  if (!Array.isArray(value)) return { error: '开放日期须为日期数组，留空时请传入 null' };
+  const dates = value.map(item => String(item || '').trim());
+  const valid = dates.every(date => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const timestamp = Date.parse(`${date}T00:00:00Z`);
+    return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+  });
+  if (!valid) return { error: '开放日期须使用有效的 YYYY-MM-DD 格式' };
+  return { value: [...new Set(dates)] };
+}
+
 function isInstructorResting(instructor, date, slot) {
   return (instructor.restSlots || []).some(key => {
     const separator = key.lastIndexOf('_');
@@ -148,9 +171,17 @@ function isInstructorResting(instructor, date, slot) {
 }
 
 function occupiedSeats(data, courseId, date, slot) {
-  return (data.orders || [])
-    .filter(order => order.courseId === courseId && order.date === date && slotsOverlap(order.slot, slot) && ACTIVE_ORDER_STATUSES.includes(order.status))
+  const orders = (data.orders || []).filter(order =>
+    order.courseId === courseId && order.date === date && ACTIVE_ORDER_STATUSES.includes(order.status)
+  );
+  const occupiedForPeriod = period => orders
+    .filter(order => order.slot === period || order.slot === 'fullday')
     .reduce((sum, order) => sum + Number(order.studentCount || 0) + Number(order.adultCount || 0), 0);
+
+  if (slot === 'fullday') {
+    return Math.max(occupiedForPeriod('morning'), occupiedForPeriod('afternoon'));
+  }
+  return occupiedForPeriod(slot);
 }
 
 function hoursUntilSession(order) {
@@ -160,7 +191,9 @@ function hoursUntilSession(order) {
 
 function buildMiniState(data) {
   const courses = (data.courses || []).filter(course => course.status !== 'offline');
-  const sessions = courses.flatMap(course => sessionDatesForCourse(course).flatMap(date => (course.allowedSlots || []).map(slot => {
+  const sessions = courses.flatMap(course => sessionDatesForCourse(course).flatMap(date => (course.allowedSlots || [])
+    .filter(slot => !isSessionStarted(date, slot))
+    .map(slot => {
     const capacity = Number(course.maxCapacity) || 0;
     return { courseId: course.id, date, slot, capacity, remainingSeats: Math.max(0, capacity - occupiedSeats(data, course.id, date, slot)) };
   })));
@@ -196,6 +229,7 @@ function applySuccessfulWechatPayment(data, order, transaction) {
   order.paidAt = transaction.success_time || new Date().toISOString();
   order.paymentProvider = 'wechat-pay';
   order.paymentTransactionId = transaction.transaction_id;
+  delete order.wechatPaymentParams;
   if (!order.verifyCode) order.verifyCode = generateVerificationCode(data);
   const course = (data.courses || []).find(item => item.id === order.courseId);
   if (course) course.sales = Number(course.sales || 0) + 1;
@@ -284,15 +318,42 @@ app.post('/api/wechat/pay/prepay', async (req, res) => {
     if (!identityRecord || identityRecord.mockMode) return jsonError(res, 409, 'REAL_WECHAT_IDENTITY_REQUIRED', '试点模拟身份不能发起真实微信支付');
     const openid = wechat.unsealOpenid(identityRecord.openidSealed);
     if (!openid) return jsonError(res, 409, 'WECHAT_IDENTITY_UNAVAILABLE', '微信身份记录已失效，请重新登录');
+    const reservationMarker = new Date().toISOString();
     const reserved = await runTransaction(current => {
       const target = (current.orders || []).find(item => item.id === order.id);
-      if (!target || target.status !== 'locked' || target.lockExpiresAt <= Date.now()) return false;
-      target.prepayRequestedAt ||= new Date().toISOString();
-      return true;
+      if (!target || target.status !== 'locked' || target.lockExpiresAt <= Date.now()) return { ok: false };
+      if (target.prepayRequestedAt) {
+        return target.wechatPaymentParams ? { ok: true, cachedPayment: target.wechatPaymentParams } : { ok: false, pending: true };
+      }
+      target.prepayRequestedAt = reservationMarker;
+      return { ok: true };
     }, 'WECHAT_PREPAY', `order=${order.id}`);
-    if (!reserved) return jsonError(res, 409, 'ORDER_NOT_PAYABLE', '订单已超时或当前状态不可支付');
+    if (!reserved.ok) {
+      return jsonError(res, 409, reserved.pending ? 'WECHAT_PREPAY_PENDING' : 'ORDER_NOT_PAYABLE', reserved.pending ? '订单已有待确认的微信预下单请求，请稍后刷新支付状态' : '订单已超时或当前状态不可支付');
+    }
+    if (reserved.cachedPayment) return res.json({ ok: true, payment: reserved.cachedPayment, reused: true });
     const course = (data.courses || []).find(item => item.id === order.courseId);
-    const payment = await wechat.createJsapiPrepay({ openid, order, description: course ? course.title : '永湖研学课程预约' });
+    let payment;
+    try {
+      payment = await wechat.createJsapiPrepay({ openid, order, description: course ? course.title : '永湖研学课程预约' });
+    } catch (err) {
+      if (err.prepayDisposition === 'rejected') {
+        await runTransaction(current => {
+          const target = (current.orders || []).find(item => item.id === order.id);
+          if (target && target.status === 'locked' && target.prepayRequestedAt === reservationMarker) {
+            target.prepayRequestedAt = null;
+          }
+        }, 'WECHAT_PREPAY_REJECTED', `order=${order.id}`);
+      }
+      throw err;
+    }
+    const paymentStored = await runTransaction(current => {
+      const target = (current.orders || []).find(item => item.id === order.id);
+      if (!target || target.status !== 'locked' || target.lockExpiresAt <= Date.now() || target.prepayRequestedAt !== reservationMarker) return false;
+      target.wechatPaymentParams = payment;
+      return true;
+    }, 'WECHAT_PREPAY_READY', `order=${order.id}`);
+    if (!paymentStored) return jsonError(res, 409, 'ORDER_NOT_PAYABLE', '订单状态已变更或锁位时间已结束，请刷新订单状态');
     res.json({ ok: true, payment });
   } catch (err) {
     jsonError(res, err.status || 500, err.code || 'WECHAT_PREPAY_FAILED', err.message, err.missing ? { missing: err.missing } : {});
@@ -424,6 +485,9 @@ app.post('/api/orders', async (req, res) => {
       }
       if (!(course.allowedSlots || []).includes(input.slot)) {
         return { error: '该课程未开放所选场次', code: 'SLOT_NOT_OPEN' };
+      }
+      if (isSessionStarted(input.date, input.slot)) {
+        return { error: '所选场次已经开课，请选择其他日期或场次', code: 'SESSION_ALREADY_STARTED' };
       }
       if (!['family', 'group'].includes(input.orderType)) {
         return { error: '请选择有效的预约类型', code: 'INVALID_ORDER_TYPE' };
@@ -864,7 +928,12 @@ app.patch('/api/custom-leads/:id', requireAdmin, async (req, res) => {
 // Admin Courses & Session Inventory Management CRUD
 app.post('/api/admin/courses', requireAdmin, async (req, res) => {
   try {
-    const course = req.body;
+    const course = { ...req.body };
+    if (Object.prototype.hasOwnProperty.call(course, 'openDates')) {
+      const normalized = normalizeOpenDates(course.openDates);
+      if (normalized.error) return jsonError(res, 400, 'INVALID_OPEN_DATES', normalized.error);
+      course.openDates = normalized.value;
+    }
     await runTransaction(async data => {
       if (!Array.isArray(data.courses)) data.courses = [];
       data.courses.unshift(course);
@@ -877,7 +946,12 @@ app.post('/api/admin/courses', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/courses/:id', requireAdmin, async (req, res) => {
   try {
-    const patch = req.body;
+    const patch = { ...req.body };
+    if (Object.prototype.hasOwnProperty.call(patch, 'openDates')) {
+      const normalized = normalizeOpenDates(patch.openDates);
+      if (normalized.error) return jsonError(res, 400, 'INVALID_OPEN_DATES', normalized.error);
+      patch.openDates = normalized.value;
+    }
     await runTransaction(async data => {
       const idx = (data.courses || []).findIndex(c => c.id === req.params.id);
       if (idx !== -1) {

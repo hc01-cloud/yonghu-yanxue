@@ -858,12 +858,50 @@ function slotsOverlap(slotA, slotB) {
   return slotA === slotB;
 }
 
+function isCourseDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const timestamp = Date.parse(date + 'T00:00:00Z');
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+}
+
+function getCourseOpenDays(course) {
+  const now = Date.now();
+  const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+  let dates;
+  if (Array.isArray(course.openDates)) {
+    dates = course.openDates.map(value => typeof value === 'string' ? value : value?.date);
+  } else {
+    dates = UPCOMING_DATES.map(day => day.date).filter(date => date >= today);
+    if (dates.length < 3) {
+      dates = [];
+      const start = Date.parse(today + 'T00:00:00Z');
+      for (let offset = 0; dates.length < 6; offset++) {
+        const day = new Date(start + offset * 86400000);
+        if ([0, 6].includes(day.getUTCDay())) dates.push(day.toISOString().slice(0, 10));
+      }
+    }
+  }
+  const formatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', weekday: 'short' });
+  return [...new Set(dates)].filter(isCourseDate).sort().map(date => ({
+    date,
+    label: formatter.format(new Date(date + 'T00:00:00+08:00')),
+    slots: course.allowedSlots.filter(slot => {
+      const start = slot === 'afternoon' ? '14:00:00' : '09:00:00';
+      return Date.parse(date + 'T' + start + '+08:00') > now;
+    })
+  })).filter(day => day.slots.length);
+}
+
 function getRemainingSeats(courseId, date, slot) {
   const course = getCourse(courseId);
   if (!course) return 0;
-  const occupied = state.orders.concat(state.anonymousInventory)
-    .filter(o => o.courseId === courseId && o.date === date && slotsOverlap(o.slot, slot) && ['locked', 'paid', 'arrived', 'completed'].includes(o.status))
-    .reduce((sum, o) => sum + o.studentCount + o.adultCount, 0);
+  const orders = state.orders.concat(state.anonymousInventory)
+    .filter(o => o.courseId === courseId && o.date === date && ['locked', 'paid', 'arrived', 'completed'].includes(o.status));
+  const occupiedFor = period => orders.filter(o => slotsOverlap(o.slot, period))
+    .reduce((sum, o) => sum + Number(o.studentCount || 0) + Number(o.adultCount || 0), 0);
+  const occupied = slot === 'fullday'
+    ? Math.max(occupiedFor('morning'), occupiedFor('afternoon'))
+    : occupiedFor(slot);
   return Math.max(0, course.maxCapacity - occupied);
 }
 
@@ -1223,8 +1261,8 @@ function renderHomeView() {
 }
 
 function renderCourseCard(c) {
-  const nextSlot = c.allowedSlots[0];
-  const seats = getRemainingSeats(c.id, UPCOMING_DATES[0].date, nextSlot);
+  const nextDay = getCourseOpenDays(c)[0];
+  const seats = nextDay ? getRemainingSeats(c.id, nextDay.date, nextDay.slots[0]) : null;
 
   return `
     <div class="tactile-card overflow-hidden flex flex-col group">
@@ -1251,7 +1289,7 @@ function renderCourseCard(c) {
         <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
           <div>
             <span class="text-lg font-bold text-[#14213D]">¥${c.studentPrice}</span>
-            <span class="text-[11px] text-slate-400">/学生 · 余位 ${seats}</span>
+            <span class="text-[11px] text-slate-400">/学生 · ${seats === null ? '暂无开放场次' : '余位 ' + seats}</span>
           </div>
           <div class="flex items-center gap-2">
             <button data-course-detail="${c.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-[#14213D] hover:bg-slate-100 transition">详情</button>
@@ -1764,8 +1802,8 @@ function openCourseDetailModal(courseId) {
   const venue = getVenue(c.venueId);
   const boundInstructors = state.instructors.filter(i => i.status === 'approved' && i.boundCourses.includes(c.id));
 
-  const sessionRows = UPCOMING_DATES.slice(0, 3).flatMap(d =>
-    c.allowedSlots.map(slotId => {
+  const sessionRows = getCourseOpenDays(c).slice(0, 3).flatMap(d =>
+    d.slots.map(slotId => {
       const slotMeta = SLOTS.find(s => s.id === slotId);
       const rem = getRemainingSeats(c.id, d.date, slotId);
       return `
@@ -1837,7 +1875,7 @@ function openCourseDetailModal(courseId) {
 
         <div>
           <h3 class="font-bold text-[#14213D] text-sm mb-2">可选场次与剩余名额（展示站只读）</h3>
-          <div class="space-y-2">${sessionRows}</div>
+          <div class="space-y-2">${sessionRows || '暂无开放场次'}</div>
           <div class="mt-2 text-[11px] text-stone-500">可授课认证讲师：${boundInstructors.map(i => i.name).join('、') || '由平台统一指派'}</div>
         </div>
 
@@ -2163,8 +2201,12 @@ function renderMiniBookTab() {
   }
 
   const course = getCourse(b.courseId) || state.courses[0];
-  if (!course.allowedSlots.includes(b.slot)) b.slot = course.allowedSlots[0];
-  const remaining = getRemainingSeats(course.id, b.date, b.slot);
+  const openDays = getCourseOpenDays(course);
+  const selectedDay = openDays.find(day => day.date === b.date) || openDays[0];
+  b.date = selectedDay?.date || '';
+  const availableSlots = selectedDay?.slots || [];
+  if (!availableSlots.includes(b.slot)) b.slot = availableSlots[0] || '';
+  const remaining = selectedDay ? getRemainingSeats(course.id, b.date, b.slot) : 0;
   const totalPeople = b.studentCount + b.adultCount;
   const totalPrice = b.studentCount * course.studentPrice + b.adultCount * course.adultPrice;
   const boundInsts = state.instructors.filter(i => i.status === 'approved' && i.boundCourses.includes(course.id));
@@ -2182,13 +2224,13 @@ function renderMiniBookTab() {
         <div>
           <label class="block text-[11px] font-semibold text-[#14213D] mb-1">2. 选择日期</label>
           <select id="mini-date-select" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white">
-            ${UPCOMING_DATES.map(d => `<option value="${d.date}" ${d.date === b.date ? 'selected' : ''}>${d.label}</option>`).join('')}
+            ${openDays.map(d => `<option value="${d.date}" ${d.date === b.date ? 'selected' : ''}>${d.label}</option>`).join('') || '<option value="">暂无开放日期</option>'}
           </select>
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-[#14213D] mb-1">3. 选择场次</label>
           <select id="mini-slot-select" class="w-full px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white">
-            ${course.allowedSlots.map(sid => {
+            ${availableSlots.map(sid => {
               const sm = SLOTS.find(s => s.id === sid);
               return `<option value="${sid}" ${sid === b.slot ? 'selected' : ''}>${sm.label}（${sm.time}）</option>`;
             }).join('')}
@@ -2588,6 +2630,12 @@ function openCourseEditorModal(courseId = null) {
               <label class="inline-flex items-center gap-1"><input type="checkbox" name="allowedSlots" value="fullday" ${slots.includes('fullday') ? 'checked' : ''} />全天</label>
             </div>
           </div>
+        </div>
+        <div>
+          <label for="course-open-dates" class="block font-semibold text-[#14213D] mb-1">开放日期</label>
+          <textarea id="course-open-dates" name="openDates" rows="3" aria-describedby="course-open-dates-help" class="w-full px-3 py-2 rounded-lg border border-slate-200">${(Array.isArray(c?.openDates) ? c.openDates : []).map(value => typeof value === 'string' ? value : value?.date).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).join('\n')}</textarea>
+          <p id="course-open-dates-help" class="mt-1 text-slate-500">每行填写一个日期（YYYY-MM-DD）。留空且关闭自动排期时，课程暂停开放新场次。</p>
+          <label class="mt-2 inline-flex items-center gap-2"><input type="checkbox" name="rollingDates" ${!Array.isArray(c?.openDates) ? 'checked' : ''} />使用平台自动排期</label>
         </div>
         <div>
           <label class="block font-semibold text-[#14213D] mb-1">课程摘要 *</label>
@@ -3015,7 +3063,7 @@ function manageCountdownTimer() {
 }
 
 // Global Click Delegation
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('button, [data-course-detail], [data-venue-detail], [data-village-jump]');
   if (!t) return;
 
@@ -3210,30 +3258,34 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.toggleRest) {
     const [instId, date, slot] = t.dataset.toggleRest.split('|');
-    const st = getInstructorSlotStatus(instId, date, slot);
-    if (st.status === 'locked' || st.status === 'scheduled') {
-      showToast('该时段已有排课或锁位，暂不可设为休息', 'warn');
+    const inst = getInstructor(instId);
+    if (!inst) return;
+    const key = `${date}_${slot}`;
+    t.disabled = true;
+    const result = await apiPost(`/api/instructors/${instId}/toggle-rest`, { key });
+    t.disabled = false;
+    if (!result?.ok) {
+      showToast(result?.error || '无法更新讲师档期，请稍后重试', 'error');
       return;
     }
-    const inst = getInstructor(instId);
-    const key = `${date}_${slot}`;
-    if (inst.restSlots.includes(key)) {
-      inst.restSlots = inst.restSlots.filter(k => k !== key);
-      showToast(`已恢复 ${date} ${slot === 'morning' ? '上午' : '下午'} 为可约状态`);
-    } else {
-      inst.restSlots.push(key);
-      showToast(`已将 ${date} ${slot === 'morning' ? '上午' : '下午'} 标记为休息`);
-    }
+    inst.restSlots = result.restSlots;
+    showToast(result.restSlots.includes(key) ? '该时段已标记为休息' : '该时段已恢复可约');
     render();
     return;
   }
   if (t.dataset.instConfirm) {
-    const o = state.orders.find(x => x.id === t.dataset.instConfirm);
-    if (o) {
-      o.instructorConfirmed = true;
-      showToast('讲师已确认接收本次授课任务');
-      render();
+    const orderId = t.dataset.instConfirm;
+    t.disabled = true;
+    const result = await apiPost(`/api/orders/${orderId}/confirm-instructor`);
+    t.disabled = false;
+    if (!result?.ok) {
+      showToast(result?.error || '无法确认授课任务，请稍后重试', 'error');
+      return;
     }
+    const order = state.orders.find(item => item.id === orderId);
+    if (order) Object.assign(order, result.order);
+    showToast('讲师已确认接收本次授课任务');
+    render();
     return;
   }
 
@@ -3407,7 +3459,7 @@ document.addEventListener('input', e => {
 });
 
 // Form Submissions Delegation
-document.addEventListener('submit', e => {
+document.addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target;
 
@@ -3435,58 +3487,61 @@ document.addEventListener('submit', e => {
       showToast('请至少选择一个开放场次', 'warn');
       return;
     }
-    const village = fd.get('village');
-    const villageImgMap = { '凤咀村': IMAGES.fengju, '大坑村': IMAGES.dakeng, '彩一村': IMAGES.caiyi, '彩二村': IMAGES.caier, '吊沥村': IMAGES.diaoli };
-    if (editId) {
-      const c = getCourse(editId);
-      if (c) {
-        c.title = fd.get('title').trim();
-        c.village = village;
-        c.venueId = fd.get('venueId');
-        c.theme = fd.get('theme');
-        c.format = fd.get('format');
-        c.duration = fd.get('duration').trim();
-        c.studentPrice = Number(fd.get('studentPrice'));
-        c.adultPrice = Number(fd.get('adultPrice'));
-        c.minGroup = Number(fd.get('minGroup'));
-        c.maxCapacity = Number(fd.get('maxCapacity'));
-        c.allowedSlots = allowedSlots;
-        c.summary = fd.get('summary').trim();
-        if (typeof window.__syncCourseUpdate === 'function') window.__syncCourseUpdate(c);
-        showToast(`已更新课程《${c.title}》配置`);
-      }
-    } else {
-      const newCourse = {
-        id: 'C' + String(Date.now()).slice(-4),
-        venueId: fd.get('venueId'),
-        village,
-        status: 'active',
-        title: fd.get('title').trim(),
-        summary: fd.get('summary').trim(),
-        theme: fd.get('theme'),
-        grades: ['小学中年级', '小学高年级', '亲子'],
-        format: fd.get('format'),
-        duration: fd.get('duration').trim(),
-        allowedSlots,
-        minGroup: Number(fd.get('minGroup')),
-        maxCapacity: Number(fd.get('maxCapacity')),
-        studentPrice: Number(fd.get('studentPrice')),
-        adultPrice: Number(fd.get('adultPrice')),
-        sales: 0,
-        img: villageImgMap[village] || IMAGES.hero,
-        objectives: ['结合在地实景资源开展探究式研学实践', '完成小组合作记录与成果汇报'],
-        itinerary: [
-          { time: '09:00-09:20', desc: '开营导入与安全规范讲解' },
-          { time: '09:20-11:00', desc: '实地观察探究与主题实践操作' },
-          { time: '11:00-11:30', desc: '成果汇报交流与结课总结' }
-        ],
-        feeIncluded: '导师授课费、研学手册及材料包、平台统一意外险',
-        feeExcluded: '往返交通费用及个人额外消费'
-      };
-      state.courses.unshift(newCourse);
-      if (typeof window.__syncCourseCreate === 'function') window.__syncCourseCreate(newCourse);
-      showToast(`已新增研学课程《${newCourse.title}》并上线展示`);
+    const dates = [...new Set(fd.get('openDates').trim().split(/\s+/).filter(Boolean))].sort();
+    if (dates.some(date => !isCourseDate(date))) {
+      showToast('开放日期格式无效，请填写实际存在的日期（YYYY-MM-DD）', 'warn');
+      return;
     }
+    const village = fd.get('village');
+    const fields = {
+      title: fd.get('title').trim(),
+      village,
+      venueId: fd.get('venueId'),
+      theme: fd.get('theme'),
+      format: fd.get('format'),
+      duration: fd.get('duration').trim(),
+      studentPrice: Number(fd.get('studentPrice')),
+      adultPrice: Number(fd.get('adultPrice')),
+      minGroup: Number(fd.get('minGroup')),
+      maxCapacity: Number(fd.get('maxCapacity')),
+      allowedSlots,
+      openDates: fd.has('rollingDates') ? null : dates,
+      summary: fd.get('summary').trim()
+    };
+    const villageImgMap = { '凤咀村': IMAGES.fengju, '大坑村': IMAGES.dakeng, '彩一村': IMAGES.caiyi, '彩二村': IMAGES.caier, '吊沥村': IMAGES.diaoli };
+    const draft = editId ? fields : {
+      id: 'C' + String(Date.now()).slice(-4),
+      status: 'active',
+      grades: ['小学中年级', '小学高年级', '亲子'],
+      sales: 0,
+      objectives: ['结合在地实景资源开展探究式研学实践', '完成小组合作记录与成果汇报'],
+      itinerary: [
+        { time: '09:00-09:20', desc: '开营导入与安全规范讲解' },
+        { time: '09:20-11:00', desc: '实地观察探究与主题实践操作' },
+        { time: '11:00-11:30', desc: '成果汇报交流与结课总结' }
+      ],
+      feeIncluded: '导师授课费、研学手册及材料包、平台统一意外险',
+      feeExcluded: '往返交通费用及个人额外消费',
+      ...fields
+    };
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    const result = editId
+      ? await apiPost(`/api/admin/courses/${editId}`, draft, 'PUT')
+      : await apiPost('/api/admin/courses', draft);
+    submitButton.disabled = false;
+    if (!result?.ok) {
+      showToast(result?.error || '无法保存课程，请稍后重试', 'error');
+      return;
+    }
+    if (editId) {
+      const course = getCourse(editId);
+      if (course) Object.assign(course, fields);
+    } else {
+      state.courses.unshift({ ...draft, img: villageImgMap[village] || IMAGES.hero });
+    }
+    showToast(editId ? '课程配置已保存' : '课程已新增并上线');
     closeModal();
     render();
     return;
@@ -3586,6 +3641,11 @@ document.addEventListener('submit', e => {
     const fd = new FormData(form);
     const b = state.booking;
     const course = getCourse(b.courseId);
+    if (!course || !getCourseOpenDays(course).some(day => day.date === b.date && day.slots.includes(b.slot))) {
+      showToast('所选场次已开始或暂未开放，请重新选择', 'error');
+      render();
+      return;
+    }
     const totalPeople = b.studentCount + b.adultCount;
     const remaining = getRemainingSeats(course.id, b.date, b.slot);
     if (totalPeople > remaining) {
@@ -3679,7 +3739,8 @@ async function apiPost(url, body, method = 'POST') {
     const headers = { 'Content-Type': 'application/json' };
     if (state.adminToken) headers['Authorization'] = 'Bearer ' + state.adminToken;
     const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
-    return await res.json();
+    const result = await res.json();
+    return { ...result, ok: res.ok && result.ok === true };
   } catch (e) {
     return null;
   }
@@ -3712,18 +3773,6 @@ window.__handleAdminLogin = async function(password) {
       showToast('密码错误（默认：yonghu2026）', 'error');
     }
   }
-};
-
-window.__syncCourseCreate = function(c) {
-  const payload = { ...c };
-  delete payload.img;
-  apiPost('/api/admin/courses', payload, 'POST');
-};
-
-window.__syncCourseUpdate = function(c) {
-  const payload = { ...c };
-  delete payload.img;
-  apiPost(`/api/admin/courses/${c.id}`, payload, 'PUT');
 };
 
 async function hydrateFromServer() {
@@ -3764,16 +3813,11 @@ document.addEventListener('click', e => {
   if (t.dataset.payOrder) apiPost(`/api/orders/${t.dataset.payOrder}/pay`);
   if (t.dataset.expireOrder) apiPost(`/api/orders/${t.dataset.expireOrder}/expire`);
   if (t.dataset.refundOrder) apiPost(`/api/orders/${t.dataset.refundOrder}/refund`);
-  if (t.dataset.instConfirm) apiPost(`/api/orders/${t.dataset.instConfirm}/confirm-instructor`);
   if (t.dataset.quickVerify) apiPost('/api/orders/verify', { orderId: t.dataset.quickVerify, targetStatus: 'arrived' });
   if (t.dataset.toggleCert) apiPost(`/api/instructors/${t.dataset.toggleCert}/toggle-cert`);
   if (t.dataset.toggleCourseStatus) {
     const c = getCourse(t.dataset.toggleCourseStatus);
     if (c) apiPost(`/api/admin/courses/${c.id}`, { status: c.status }, 'PUT');
-  }
-  if (t.dataset.toggleRest) {
-    const [instId, date, slot] = t.dataset.toggleRest.split('|');
-    apiPost(`/api/instructors/${instId}/toggle-rest`, { key: `${date}_${slot}` });
   }
   if (t.dataset.approveVenue) {
     const [vid, status] = t.dataset.approveVenue.split(':');
@@ -3796,6 +3840,9 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'course-open-dates' && e.target.value.trim()) {
+    e.target.form.elements.rollingDates.checked = false;
+  }
   if (e.target.dataset && e.target.dataset.leadStatus) {
     apiPost(`/api/custom-leads/${e.target.dataset.leadStatus}`, { status: e.target.value }, 'PATCH');
   }

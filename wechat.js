@@ -138,7 +138,16 @@ function createWechatHelpers(env = process.env, fetchImpl = global.fetch) {
       signal: AbortSignal.timeout(10000)
     });
     const json = await response.json().catch(() => ({}));
-    if (!response.ok || !json.prepay_id) throw Object.assign(new Error(json.message || '微信支付预下单失败，请稍后重试'), { status: 502, code: json.code || 'WECHAT_PREPAY_FAILED' });
+    if (!response.ok) {
+      const rejectedCodes = new Set(['PARAM_ERROR', 'APPID_MCHID_NOT_MATCH', 'MCH_NOT_EXISTS', 'NOAUTH', 'NOT_SIGN', 'INVALID_REQUEST', 'INVALID_TRANSACTIONID']);
+      const err = Object.assign(new Error(json.message || '微信支付预下单失败，请稍后重试'), {
+        status: 502,
+        code: json.code || 'WECHAT_PREPAY_FAILED'
+      });
+      if (response.status >= 400 && response.status < 500 && rejectedCodes.has(json.code)) err.prepayDisposition = 'rejected';
+      throw err;
+    }
+    if (!json.prepay_id) throw Object.assign(new Error('微信支付预下单响应缺少支付凭证，请稍后刷新支付状态'), { status: 502, code: 'WECHAT_PREPAY_RESPONSE_INVALID' });
     const timeStamp = String(Math.floor(Date.now() / 1000));
     const nonceStr = crypto.randomBytes(16).toString('hex');
     const packageValue = `prepay_id=${json.prepay_id}`;
