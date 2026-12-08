@@ -9,17 +9,17 @@
         <view class="title">{{course.title}}</view>
         <view wx:if="{{course.summary}}" class="muted">{{course.summary}}</view>
         <view class="grid-2 metrics">
-          <view><text class="label small muted">学生价</text><text class="price money">¥{{course.studentPrice}}</text>／人</view>
-          <view><text class="label small muted">陪同成人价</text><text class="price money">¥{{course.adultPrice}}</text>／人</view>
+          <view><text class="label small muted">学生{{course.openDates && !course.openDates.length ? '参考价' : '价'}}</text><text class="price money">¥{{course.studentPrice}}</text>／人</view>
+          <view><text class="label small muted">陪同成人{{course.openDates && !course.openDates.length ? '参考价' : '价'}}</text><text class="price money">¥{{course.adultPrice}}</text>／人</view>
           <view><text class="label small muted">成团下限／默认单场上限</text>{{course.minGroup}}／{{course.maxCapacity}} 人</view>
           <view><text class="label small muted">课程时长</text>{{course.duration || '请向运营人员确认'}}</view>
         </view>
         <view wx:if="{{grades}}" class="muted small detail-block">适用学段　{{grades}}</view>
       </view>
     </view>
-    <view wx:if="{{venue}}" class="panel">
+    <view wx:if="{{course.teachingSite || venue}}" class="panel">
       <view class="section-title">授课场地</view>
-      <view>{{venue.name}}</view><view wx:if="{{venue.address}}" class="muted small">{{venue.address}}</view>
+      <view>{{course.teachingSite || venue.name}}</view><view wx:if="{{!course.teachingSite && venue.address}}" class="muted small">{{venue.address}}</view>
     </view>
     <view wx:if="{{course.objectives.length}}" class="panel">
       <view class="section-title">教学目标</view>

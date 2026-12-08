@@ -9,7 +9,7 @@ const ORDER_STATUS = {
   locked: '待支付', paid: '已支付，待核销', arrived: '已到场',
   completed: '已完成', refunded: '已退款', expired: '预约已失效'
 };
-const PHOTO_KEYS = new Set(['fengju', 'dakeng', 'caiyi', 'caier', 'diaoli', 'kaiyuantang']);
+const PHOTO_KEYS = new Set(['fengju', 'dakeng', 'caiyi', 'caier', 'diaoli', 'kaiyuantang', 'shangpai-castle']);
 
 function coursePhoto(course) {
   const url = course.imageUrl || course.img || '';

@@ -5,8 +5,30 @@ let usingPostgres = false;
 let memStore = null;
 let initPromise = null;
 
+function createShangpaiCastleCourse() {
+  return {
+    id: 'C012', venueId: 'V001', village: '凤咀村', status: 'active',
+    title: '上排古堡·古建观察与文物保护研学课',
+    teachingSite: '惠阳区永湖镇凤咀村上排古堡（开放区域）',
+    summary: '以上排古堡这一始建于明代的在册古建筑为观察对象，在外围及开放区域研习石砌墙体、门楼形制与乡土防御建筑特征。',
+    theme: '非遗人文', grades: ['小学中年级', '小学高年级', '初中'], format: '半日课',
+    duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'], openDates: [],
+    minGroup: 10, maxCapacity: 25, studentPrice: 168, adultPrice: 88, sales: 0, imgKey: 'shangpai-castle',
+    objectives: ['了解上排古堡的明代建造背景及其作为乡土防御建筑实物资料的价值', '从外围及开放区域观察石砌墙体、门楼与空间组织，学习基础古建记录方法', '通过建筑速写与保护议题讨论，形成尊重文物本体和文明参访的意识'],
+    itinerary: [
+      { time: '第一环节', desc: '凤咀村集合，开展上排古堡历史背景、文物价值与文明参访规范导入' },
+      { time: '第二环节', desc: '沿外围及开放区域观察古堡石砌墙体、门楼形制与空间关系，记录材料和构造特征' },
+      { time: '第三环节', desc: '完成建筑细部速写与防御空间功能推演，比较防御需求与乡土生活之间的关系' },
+      { time: '第四环节', desc: '围绕古建筑活化利用与文物保护边界开展小组讨论，形成保护建议卡并分享成果' }
+    ],
+    feeIncluded: '古建研学导师授课费、研学记录单与速写材料、平台统一意外险',
+    feeExcluded: '往返凤咀村交通费用、现场未列明的参观费用及个人额外消费'
+  };
+}
+
 function createDefaultCourses() {
   return [
+    createShangpaiCastleCourse(),
     {
       id: 'C011', venueId: 'V001', village: '凤咀村', status: 'active',
       title: '开元堂寻根·姓氏文化、客家民俗与传统客家建筑结构研学课',
@@ -422,13 +444,40 @@ async function _doInitDatabase() {
     );
   `);
 
-  const res = await pool.query('SELECT payload FROM app_state WHERE key = $1', ['main']);
-  if (res.rowCount === 0) {
-    await pool.query('INSERT INTO app_state (key, payload) VALUES ($1, $2)', ['main', JSON.stringify(createDefaultSeed())]);
-  } else if (!Array.isArray(res.rows[0].payload.courses)) {
-    // Seamless migration for existing Neon DBs created before courses were persisted
-    const upgraded = { ...res.rows[0].payload, courses: createDefaultCourses() };
-    await pool.query('UPDATE app_state SET payload = $1, updated_at = NOW() WHERE key = $2', [JSON.stringify(upgraded), 'main']);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      'INSERT INTO app_state (key, payload) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING',
+      ['main', JSON.stringify(createDefaultSeed())]
+    );
+
+    const res = await client.query('SELECT payload FROM app_state WHERE key = $1 FOR UPDATE', ['main']);
+    const upgraded = res.rows[0].payload;
+    let shouldPersistUpgrade = false;
+
+    if (!Array.isArray(upgraded.courses)) {
+      // Seamless migration for existing Neon DBs created before courses were persisted.
+      upgraded.courses = createDefaultCourses();
+      shouldPersistUpgrade = true;
+    } else if (!upgraded.courses.some((course) => course && course.id === 'C012')) {
+      // Append only the missing canonical course. Existing course edits, orders and leads remain untouched.
+      upgraded.courses.push(createShangpaiCastleCourse());
+      shouldPersistUpgrade = true;
+    }
+
+    if (shouldPersistUpgrade) {
+      await client.query(
+        'UPDATE app_state SET payload = $1, updated_at = NOW() WHERE key = $2',
+        [JSON.stringify(upgraded), 'main']
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
   usingPostgres = true;
 }
