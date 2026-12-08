@@ -12,6 +12,7 @@ const ORDER_STATUS = {
 const PHOTO_KEYS = new Set(['fengju', 'dakeng', 'caiyi', 'caier', 'diaoli', 'kaiyuantang', 'shangpai-castle']);
 
 function coursePhoto(course) {
+  if (course.id === 'C007') return '/assets/caier-outdoor.jpg';
   const url = course.imageUrl || course.img || '';
   if (/^https:\/\//.test(url)) return url;
   return PHOTO_KEYS.has(course.imgKey) ? '/assets/' + course.imgKey + '.jpg' : '';
