@@ -1,14 +1,14 @@
 const api = require('../../utils/api');
 const { MOCK_PAY, MOCK_SMS } = require('../../utils/config');
 const { rememberOrder } = require('../../utils/storage');
-const { courses, sessions, instructorStatus, GRADES, REFUND_RULES } = require('../../utils/catalog');
+const { courses, sessions, formatDateLabel, instructorStatus, GRADES, REFUND_RULES } = require('../../utils/catalog');
 
 const PHONE = /^1[3-9][0-9]{9}$/;
 const PLATFORM = 'PLATFORM';
 
 Page({
   data: {
-    loading: true, error: '', formError: '', type: 'family', openDates: [],
+    loading: true, error: '', formError: '', type: 'family', openDates: [], openDateLabels: [], dateLabel: '',
     studentCount: '1', adultCount: '1', groupTotal: '', groupAdults: '',
     contactName: '', contactPhone: '', studentName: '', guardianPhone: '', smsCode: '',
     gradeIndex: 0, gradeOptions: GRADES, instructorId: PLATFORM, agreed: false, submitting: false
@@ -30,8 +30,9 @@ Page({
       this.snapshot = data;
       this.openSessions = sessions(data, course.id);
       const openDates = [...new Set(this.openSessions.map(session => session.date))];
+      const openDateLabels = openDates.map(formatDateLabel);
       const gradeOptions = (course.grades || []).filter(grade => GRADES.includes(grade));
-      this.setData({ course, openDates, gradeOptions: gradeOptions.length ? gradeOptions : GRADES });
+      this.setData({ course, openDates, openDateLabels, gradeOptions: gradeOptions.length ? gradeOptions : GRADES });
       const date = this.data.date || this.requestedDate;
       const slot = this.data.selected?.slot || this.requestedSlot;
       this.chooseDate(openDates.includes(date) ? date : openDates[0], slot);
@@ -45,7 +46,7 @@ Page({
     const daySlots = this.openSessions.filter(session => session.date === date);
     const selected = daySlots.find(session => session.slot === slot)
       || daySlots.find(session => session.remaining > 0) || daySlots[0] || null;
-    this.setData({ date: date || '', dateIndex: this.data.openDates.indexOf(date), daySlots });
+    this.setData({ date: date || '', dateLabel: formatDateLabel(date), dateIndex: this.data.openDates.indexOf(date), daySlots });
     this.selectSession(selected);
   },
   selectSession(selected) {

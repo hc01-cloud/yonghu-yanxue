@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>万物研习 永湖研学实践平台</title>
   <meta property="og:title" content="万物研习 永湖研学实践平台" />
-  <meta property="og:description" content="查阅永湖研学课程、实景基地与实践行程。" />
+  <meta property="og:description" content="山湖为卷，田野作堂——永湖在地研学实践平台，于客家围屋、湿地水库与农耕现场，开展中小学实证探究与自然人文课程。" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -317,13 +317,21 @@ const THEME_STYLES = {
   '农耕实践': { bg: 'bg-[#2B4C7E]', text: 'text-white' }
 };
 
-const UPCOMING_DATES = [
-  { date: '2026-12-12', label: '12月12日（周六）' },
-  { date: '2026-12-13', label: '12月13日（周日）' },
-  { date: '2026-12-19', label: '12月19日（周六）' },
-  { date: '2026-12-20', label: '12月20日（周日）' },
-  { date: '2026-12-26', label: '12月26日（周六）' }
-];
+const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+function formatCourseDateLabel(date) {
+  const d = new Date(date + 'T00:00:00Z');
+  const parts = date.split('-');
+  return `${Number(parts[1])}月${Number(parts[2])}日（${WEEKDAY_LABELS[d.getUTCDay()]}）`;
+}
+function buildUpcomingDates(days = 14) {
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const start = Date.parse(today + 'T00:00:00Z');
+  return Array.from({ length: days }, (_, offset) => {
+    const date = new Date(start + offset * 86400000).toISOString().slice(0, 10);
+    return { date, label: formatCourseDateLabel(date) };
+  });
+}
+const UPCOMING_DATES = buildUpcomingDates(14);
 
 const SLOTS = [
   { id: 'morning', label: '上午场', time: '09:00 - 12:00' },
@@ -854,6 +862,23 @@ function maskPhone(phone) {
   return phone.slice(0, 3) + '****' + phone.slice(-4);
 }
 
+function escapeHtml(val) {
+  return String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function getOrderToken(orderId) {
+  try {
+    const map = JSON.parse(sessionStorage.getItem('yh_h5_order_tokens') || '{}');
+    return map[orderId] || '';
+  } catch (e) { return ''; }
+}
+function saveOrderToken(orderId, token) {
+  if (!orderId || !token) return;
+  try {
+    const map = JSON.parse(sessionStorage.getItem('yh_h5_order_tokens') || '{}');
+    map[orderId] = token;
+    sessionStorage.setItem('yh_h5_order_tokens', JSON.stringify(map));
+  } catch (e) {}
+}
 function getCourse(id) { return state.courses.find(c => c.id === id); }
 function getVenue(id) { return state.venues.find(v => v.id === id); }
 function getInstructor(id) { return state.instructors.find(i => i.id === id); }
@@ -876,15 +901,7 @@ function getCourseOpenDays(course) {
   if (Array.isArray(course.openDates)) {
     dates = course.openDates.map(value => typeof value === 'string' ? value : value?.date);
   } else {
-    dates = UPCOMING_DATES.map(day => day.date).filter(date => date >= today);
-    if (dates.length < 3) {
-      dates = [];
-      const start = Date.parse(today + 'T00:00:00Z');
-      for (let offset = 0; dates.length < 6; offset++) {
-        const day = new Date(start + offset * 86400000);
-        if ([0, 6].includes(day.getUTCDay())) dates.push(day.toISOString().slice(0, 10));
-      }
-    }
+    dates = buildUpcomingDates(14).map(day => day.date);
   }
   const formatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', weekday: 'short' });
   return [...new Set(dates)].filter(isCourseDate).sort().map(date => ({
@@ -914,11 +931,11 @@ function getInstructorSlotStatus(instId, date, slot, ignoreOrderId = null) {
   const inst = getInstructor(instId);
   if (!inst || inst.status !== 'approved') return { available: false, status: 'unavailable', label: '不可用' };
 
-  if (slot === 'fullday') {
-    if (inst.restSlots.includes(`${date}_morning`) || inst.restSlots.includes(`${date}_afternoon`)) {
-      return { available: false, status: 'rest', label: '讲师休息' };
-    }
-  } else if (inst.restSlots.includes(`${date}_${slot}`)) {
+  const isResting = (inst.restSlots || []).some(key => {
+    const sep = String(key).lastIndexOf('_');
+    return sep > 0 && key.slice(0, sep) === date && slotsOverlap(key.slice(sep + 1), slot);
+  });
+  if (isResting) {
     return { available: false, status: 'rest', label: '讲师休息' };
   }
 
@@ -1042,12 +1059,11 @@ function renderHomeView() {
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-bold text-[#14213D] leading-[1.22] tracking-tight">
-              行万里路，知乡土情<br/>
-              走进永湖研学课堂
+              山湖为卷，田野作堂
             </h1>
 
             <p class="text-sm sm:text-base text-slate-500 leading-relaxed max-w-lg">
-              汇聚永湖精选研学课程与实景基地。展示站提供课程检索与行程查阅，微信小程序支持选场次、选讲师、微信支付与核销入场。
+              永湖在地研学实践平台——于客家围屋、湿地水库与农耕现场，开展中小学实证探究与自然人文课程。
             </p>
 
             <!-- Minimal Search Bar -->
@@ -1151,7 +1167,7 @@ function renderHomeView() {
           <i data-lucide="lock" class="w-4 h-4 text-[#B88E26] mt-0.5 shrink-0"></i>
           <div>
             <div class="text-xs font-bold text-[#14213D]">未成年人隐私保护</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">不强制采集身份证号，后台脱敏</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">不采集未成年人身份证号，后台脱敏</div>
           </div>
         </div>
         <div class="flex items-start gap-3">
@@ -1729,7 +1745,7 @@ function renderSafetyView() {
         <div class="tactile-panel p-6 bg-white">
           <h2 class="text-base font-bold text-[#14213D] mb-3">三、未成年人个人信息保护</h2>
           <ul class="space-y-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
-            <li>• <strong>最小化采集原则：</strong>线上预约仅采集学生姓名、学段及监护人手机号码，<strong>不强制采集未成年人身份证号</strong>。</li>
+            <li>• <strong>最小化采集原则：</strong>线上预约仅采集学生姓名、学段及监护人手机号码，<strong>不采集未成年人身份证号</strong>。</li>
             <li>• <strong>监护人知情同意：</strong>提交预约前须由监护人阅读并确认退改规则与隐私保护指引。</li>
             <li>• <strong>后台严格脱敏：</strong>管理后台默认对手机号进行脱敏展示，导出名单须具备相应权限并留存操作日志。</li>
           </ul>
@@ -1894,7 +1910,7 @@ function openCourseDetailModal(courseId) {
           </div>
           <div class="p-3.5 rounded-2xl bg-[#FBF0EE] border border-stone-200/80">
             <div class="font-bold text-[#14213D] mb-1">行前安全与退改规则</div>
-            <p class="text-stone-700 leading-relaxed">开课 48 小时前免费取消或改期；开课前 24 至 48 小时扣除 30%；24 小时内不可退，支持名额转让。平台统一投保，不强制采集身份证号。</p>
+            <p class="text-stone-700 leading-relaxed">开课 48 小时前免费取消或改期；开课前 24 至 48 小时扣除 30%；24 小时内不可退，支持名额转让。平台统一投保，不采集未成年人身份证号。</p>
           </div>
         </div>
 
@@ -2130,30 +2146,40 @@ function renderMiniProgramView() {
         </div>
 
         <div class="lg:col-span-7 flex justify-center">
-          <div class="w-full max-w-[430px] bg-[#F4F5F7] rounded-[2.4rem] border-[6px] border-[#14213D] shadow-2xl overflow-hidden flex flex-col min-h-[680px]">
-            <div class="bg-[#14213D] text-white px-5 py-3.5 flex items-center justify-between">
+          <div class="box-content w-full max-w-[390px] h-[844px] max-h-[calc(100vh-5rem)] bg-[#F4F5F7] rounded-[3rem] border-[8px] border-[#14213D] shadow-2xl overflow-hidden flex flex-col shrink-0">
+            <div class="bg-[#14213D] text-white px-6 pt-3 pb-1 flex items-center justify-between text-[11px] font-semibold select-none shrink-0">
+              <span>9:41</span>
+              <span class="w-24 h-5 rounded-full bg-[#090F1D] inline-block"></span>
+              <span class="tracking-tighter">5G 100%</span>
+            </div>
+            <div class="bg-[#14213D] text-white px-4 py-2.5 flex items-center justify-between shrink-0">
               <div class="font-semibold text-sm flex items-center gap-1.5">
-                <i data-lucide="compass" class="w-4 h-4 text-[#F5EDD6]"></i>微信小程序
+                <i data-lucide="compass" class="w-4 h-4 text-[#F5EDD6]"></i>万物研习 · 小程序
               </div>
               <div class="flex items-center gap-2 text-[11px] bg-white/15 px-2.5 py-1 rounded-full">
                 <span>•••</span><span class="w-px h-3 bg-white/30"></span><span>◎</span>
               </div>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-4 space-y-4 max-h-[620px]">
+            <div class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5">
               ${state.miniTab === 'book' ? renderMiniBookTab() : state.miniTab === 'orders' ? renderMiniOrdersTab() : renderMiniInstructorTab()}
             </div>
 
-            <div class="bg-white border-t border-stone-200 grid grid-cols-3 text-center py-2">
-              <button data-mini-tab="book" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'book' ? 'text-[#A63A2B]' : 'text-stone-400'}">
-                <i data-lucide="calendar-plus" class="w-4 h-4"></i>选课预约
-              </button>
-              <button data-mini-tab="orders" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'orders' ? 'text-[#A63A2B]' : 'text-stone-400'}">
-                <i data-lucide="ticket" class="w-4 h-4"></i>订单与核销码
-              </button>
-              <button data-mini-tab="instructor" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'instructor' ? 'text-[#A63A2B]' : 'text-stone-400'}">
-                <i data-lucide="briefcase" class="w-4 h-4"></i>讲师档期端
-              </button>
+            <div class="bg-white border-t border-stone-200 shrink-0">
+              <div class="grid grid-cols-3 text-center pt-2 pb-1">
+                <button data-mini-tab="book" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'book' ? 'text-[#A63A2B]' : 'text-stone-400'}">
+                  <i data-lucide="calendar-plus" class="w-4 h-4"></i>选课预约
+                </button>
+                <button data-mini-tab="orders" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'orders' ? 'text-[#A63A2B]' : 'text-stone-400'}">
+                  <i data-lucide="ticket" class="w-4 h-4"></i>订单与核销码
+                </button>
+                <button data-mini-tab="instructor" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold ${state.miniTab === 'instructor' ? 'text-[#A63A2B]' : 'text-stone-400'}">
+                  <i data-lucide="briefcase" class="w-4 h-4"></i>讲师档期端
+                </button>
+              </div>
+              <div class="flex justify-center pb-2 pt-1">
+                <span class="w-32 h-1 rounded-full bg-slate-900/20"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -2643,7 +2669,7 @@ function openCourseEditorModal(courseId = null) {
           <label for="course-open-dates" class="block font-semibold text-[#14213D] mb-1">开放日期</label>
           <textarea id="course-open-dates" name="openDates" rows="3" aria-describedby="course-open-dates-help" class="w-full px-3 py-2 rounded-lg border border-slate-200">${(Array.isArray(c?.openDates) ? c.openDates : []).map(value => typeof value === 'string' ? value : value?.date).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).join('\n')}</textarea>
           <p id="course-open-dates-help" class="mt-1 text-slate-500">每行填写一个日期（YYYY-MM-DD）。留空且关闭自动排期时，课程暂停开放新场次。</p>
-          <label class="mt-2 inline-flex items-center gap-2"><input type="checkbox" name="rollingDates" ${!Array.isArray(c?.openDates) ? 'checked' : ''} />使用平台自动排期</label>
+          <label class="mt-2 inline-flex items-center gap-2"><input type="checkbox" name="rollingDates" ${!Array.isArray(c?.openDates) ? 'checked' : ''} />使用平台自动排期（默认滚动开放未来 14 天，周一至周日均可预约）</label>
         </div>
         <div>
           <label class="block font-semibold text-[#14213D] mb-1">课程摘要 *</label>
@@ -2730,9 +2756,9 @@ function renderAdminOverview() {
           <h3 class="font-bold text-sm text-[#14213D] mb-4">课程近期满员率与销量统计</h3>
           <div class="space-y-3">
             ${state.courses.slice(0, 6).map(c => {
-              const slot = c.allowedSlots[0];
-              const rem = getRemainingSeats(c.id, UPCOMING_DATES[0].date, slot);
-              const pct = Math.round(((c.maxCapacity - rem) / c.maxCapacity) * 100);
+              const nextDay = getCourseOpenDays(c)[0];
+              const rem = nextDay ? getRemainingSeats(c.id, nextDay.date, nextDay.slots[0]) : c.maxCapacity;
+              const pct = nextDay ? Math.round(((c.maxCapacity - rem) / c.maxCapacity) * 100) : 0;
               return `
                 <div class="text-xs">
                   <div class="flex justify-between mb-1">
@@ -2786,15 +2812,15 @@ function renderAdminApprovals() {
           ${pendingVenues.length === 0 ? `<p class="text-xs text-stone-400 py-6 text-center">暂无待审核场地申请</p>` : pendingVenues.map(v => `
             <div class="p-4 rounded-2xl bg-[#FBF6E8] border border-stone-200 space-y-2 text-xs mb-3">
               <div class="flex justify-between">
-                <strong class="text-sm text-[#14213D]">${v.name}</strong>
-                <span class="px-2 py-0.5 rounded-full bg-white text-[#14213D] font-semibold">${v.type} · ${v.village}</span>
+                <strong class="text-sm text-[#14213D]">${escapeHtml(v.name)}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-white text-[#14213D] font-semibold">${escapeHtml(v.type)} · ${escapeHtml(v.village)}</span>
               </div>
-              <div class="text-stone-700">地址：${v.address} · 承载量：${v.capacity} 人</div>
-              <div class="text-stone-600">联系人：${v.contact}（${maskPhone(v.phone)}）· 资质：${v.certInfo}</div>
-              <p class="text-stone-700">${v.intro}</p>
+              <div class="text-stone-700">地址：${escapeHtml(v.address)} · 承载量：${escapeHtml(v.capacity)} 人</div>
+              <div class="text-stone-600">联系人：${escapeHtml(v.contact)}（${escapeHtml(maskPhone(v.phone))}）· 资质：${escapeHtml(v.certInfo)}</div>
+              <p class="text-stone-700">${escapeHtml(v.intro)}</p>
               <div class="flex gap-2 pt-2">
-                <button data-approve-venue="${v.id}:approved" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">审核通过并上线展示</button>
-                <button data-approve-venue="${v.id}:rejected" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-white text-[#A63A2B] font-semibold">驳回</button>
+                <button data-approve-venue="${escapeHtml(v.id)}:approved" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">审核通过并上线展示</button>
+                <button data-approve-venue="${escapeHtml(v.id)}:rejected" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-white text-[#A63A2B] font-semibold">驳回</button>
               </div>
             </div>
           `).join('')}
@@ -2805,14 +2831,14 @@ function renderAdminApprovals() {
           ${pendingInsts.length === 0 ? `<p class="text-xs text-stone-400 py-6 text-center">暂无待审核讲师申请</p>` : pendingInsts.map(i => `
             <div class="p-4 rounded-2xl bg-[#FBF6E8] border border-stone-200 space-y-2 text-xs mb-3">
               <div class="flex justify-between">
-                <strong class="text-sm text-[#14213D]">${i.name}</strong>
-                <span class="px-2 py-0.5 rounded-full bg-white text-[#14213D] font-semibold">${i.category}</span>
+                <strong class="text-sm text-[#14213D]">${escapeHtml(i.name)}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-white text-[#14213D] font-semibold">${escapeHtml(i.category)}</span>
               </div>
-              <div class="text-stone-700">证书编号：${i.certNo} · 手机号：${maskPhone(i.phone)}</div>
-              <p class="text-stone-700">${i.bio}</p>
+              <div class="text-stone-700">证书编号：${escapeHtml(i.certNo)} · 手机号：${escapeHtml(maskPhone(i.phone))}</div>
+              <p class="text-stone-700">${escapeHtml(i.bio)}</p>
               <div class="flex gap-2 pt-2">
-                <button data-approve-inst="${i.id}:approved" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">审核通过并上线展示</button>
-                <button data-approve-inst="${i.id}:rejected" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-white text-[#A63A2B] font-semibold">驳回</button>
+                <button data-approve-inst="${escapeHtml(i.id)}:approved" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">审核通过并上线展示</button>
+                <button data-approve-inst="${escapeHtml(i.id)}:rejected" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-white text-[#A63A2B] font-semibold">驳回</button>
               </div>
             </div>
           `).join('')}
@@ -3221,28 +3247,43 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.payOrder) {
-    const order = state.orders.find(o => o.id === t.dataset.payOrder);
+    const orderId = t.dataset.payOrder;
+    const order = state.orders.find(o => o.id === orderId);
     if (order && order.status === 'locked') {
-      order.status = 'paid';
-      order.verifyCode = generateVerifyCode();
-      order.lockExpiresAt = null;
+      t.disabled = true;
+      const result = await apiPost(`/api/orders/${orderId}/pay`, null, 'POST', { 'X-Order-Token': getOrderToken(orderId) });
+      t.disabled = false;
+      if (!result?.ok || !result.order) {
+        showToast(result?.error || '支付未成功，请确认支付模式或刷新订单状态', 'error');
+        await hydrateFromServer();
+        return;
+      }
+      Object.assign(order, result.order);
       const c = getCourse(order.courseId);
       if (c) c.sales += 1;
       state.booking.activePendingOrderId = null;
       state.miniTab = 'orders';
       fireConfetti(true);
-      showToast(`微信支付成功，核销数字码：${order.verifyCode}`);
+      showToast(`支付成功，核销数字码：${order.verifyCode}`);
       render();
     }
     return;
   }
   if (t.dataset.expireOrder) {
-    const order = state.orders.find(o => o.id === t.dataset.expireOrder);
+    const orderId = t.dataset.expireOrder;
+    const order = state.orders.find(o => o.id === orderId);
     if (order && order.status === 'locked') {
-      order.status = 'expired';
-      order.lockExpiresAt = null;
+      t.disabled = true;
+      const result = await apiPost(`/api/orders/${orderId}/expire`, null, 'POST', { 'X-Order-Token': getOrderToken(orderId) });
+      t.disabled = false;
+      if (!result?.ok || !result.order) {
+        showToast(result?.error || '当前无法释放锁位，请稍后重试', 'error');
+        await hydrateFromServer();
+        return;
+      }
+      Object.assign(order, result.order);
       state.booking.activePendingOrderId = null;
-      showToast('已模拟 15 分钟支付超时：名额及讲师档期已自动释放', 'warn');
+      showToast('支付超时锁位已释放，名额及讲师档期已恢复可约', 'warn');
       render();
     }
     return;
@@ -3254,10 +3295,18 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.refundOrder) {
-    const order = state.orders.find(o => o.id === t.dataset.refundOrder);
+    const orderId = t.dataset.refundOrder;
+    const order = state.orders.find(o => o.id === orderId);
     if (order) {
-      order.status = 'refunded';
-      order.lockExpiresAt = null;
+      t.disabled = true;
+      const result = await apiPost(`/api/orders/${orderId}/refund`, null, 'POST', { 'X-Order-Token': getOrderToken(orderId) });
+      t.disabled = false;
+      if (!result?.ok || !result.order) {
+        showToast(result?.error || '退改申请未能完成，请联系运营人员处理', 'error');
+        await hydrateFromServer();
+        return;
+      }
+      Object.assign(order, result.order);
       if (state.booking.activePendingOrderId === order.id) state.booking.activePendingOrderId = null;
       showToast('已办理退改与退款，课程名额及讲师档期已同步恢复可约');
       render();
@@ -3677,32 +3726,35 @@ document.addEventListener('submit', async e => {
     b.guardianPhone = b.orderType === 'family' ? fd.get('guardianPhone') : b.contactPhone;
     b.agreed = true;
 
-    const newOrder = {
-      id: 'YH' + String(Date.now()).slice(-8),
+    const payload = {
       courseId: course.id,
       date: b.date,
       slot: b.slot,
       orderType: b.orderType,
       studentCount: b.studentCount,
       adultCount: b.adultCount,
-      totalPrice: b.studentCount * course.studentPrice + b.adultCount * course.adultPrice,
       instructorId: b.instructorId,
-      instructorAssignType: b.instructorId === 'PLATFORM' ? 'platform' : 'specified',
-      instructorConfirmed: b.instructorId !== 'PLATFORM',
       contactName: b.contactName,
       contactPhone: b.contactPhone,
       schoolClass: b.schoolClass,
       studentName: b.studentName,
       studentGrade: b.studentGrade,
       guardianPhone: b.guardianPhone,
-      status: 'locked',
-      verifyCode: null,
-      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      lockExpiresAt: Date.now() + 15 * 60 * 1000
+      smsCode: b.smsCode || '8888'
     };
-    state.orders.unshift(newOrder);
-    b.activePendingOrderId = newOrder.id;
-    showToast('已为您锁定课程名额及讲师档期 15 分钟，请及时完成模拟微信支付');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    const result = await apiPost('/api/orders', payload);
+    if (submitBtn) submitBtn.disabled = false;
+    if (!result?.ok || !result.order) {
+      showToast(result?.error || '名额锁定失败，请刷新余位后重新选择场次', 'error');
+      await hydrateFromServer();
+      return;
+    }
+    if (result.manageToken) saveOrderToken(result.order.id, result.manageToken);
+    state.orders.unshift(result.order);
+    b.activePendingOrderId = result.order.id;
+    showToast('已为您锁定课程名额及讲师档期 15 分钟，请及时完成支付');
     render();
     return;
   }
@@ -3742,9 +3794,9 @@ try {
   if (savedToken) { state.adminToken = savedToken; state.adminAuthenticated = true; }
 } catch (e) {}
 
-async function apiPost(url, body, method = 'POST') {
+async function apiPost(url, body, method = 'POST', extraHeaders = {}) {
   try {
-    const headers = { 'Content-Type': 'application/json' };
+    const headers = { 'Content-Type': 'application/json', ...extraHeaders };
     if (state.adminToken) headers['Authorization'] = 'Bearer ' + state.adminToken;
     const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const result = await res.json();
@@ -3833,7 +3885,8 @@ async function hydrateFromServer() {
       state.instructors = d.instructors.map(instructor => ({ ...instructor, bio: updateCatalogWording(instructor.bio) }));
     }
     if (Array.isArray(d.orders)) {
-      state.orders = d.orders.filter(order => order.id);
+      const serverOrders = d.orders.filter(order => order.id);
+      state.orders = json.isAdmin ? serverOrders : (state.orders || []).filter(order => order.id && getOrderToken(order.id));
       state.anonymousInventory = d.orders.filter(order => !order.id);
     }
     if (Array.isArray(d.customLeads)) state.customLeads = d.customLeads;
@@ -3844,9 +3897,7 @@ async function hydrateFromServer() {
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.dataset.payOrder) apiPost(`/api/orders/${t.dataset.payOrder}/pay`);
-  if (t.dataset.expireOrder) apiPost(`/api/orders/${t.dataset.expireOrder}/expire`);
-  if (t.dataset.refundOrder) apiPost(`/api/orders/${t.dataset.refundOrder}/refund`);
+  // payOrder / expireOrder / refundOrder now await server response in primary handler
   if (t.dataset.quickVerify) apiPost('/api/orders/verify', { orderId: t.dataset.quickVerify, targetStatus: 'arrived' });
   if (t.dataset.toggleCert) apiPost(`/api/instructors/${t.dataset.toggleCert}/toggle-cert`);
   if (t.dataset.toggleCourseStatus) {
@@ -3885,7 +3936,6 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   const form = e.target;
   setTimeout(() => {
-    if (form.id === 'mini-booking-form' && state.orders[0]) apiPost('/api/orders', state.orders[0]);
     if (form.id === 'custom-lead-form' && state.customLeads[0]) apiPost('/api/custom-leads', state.customLeads[0]);
     if (form.id === 'form-ob-venue' && state.venues.length) apiPost('/api/venues', state.venues[state.venues.length - 1]);
     if (form.id === 'form-ob-inst' && state.instructors.length) apiPost('/api/instructors', state.instructors[state.instructors.length - 1]);

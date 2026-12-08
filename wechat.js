@@ -185,7 +185,7 @@ function createWechatHelpers(env = process.env, fetchImpl = global.fetch) {
     return { notification, transaction: JSON.parse(plaintext) };
   }
 
-  return { exchangeCode, signSession, verifySessionToken, getIdentity, sealOpenid, unsealOpenid, paymentConfiguration, createJsapiPrepay, verifyAndDecryptNotification };
+  return { exchangeCode, signSession, verifySessionToken, getIdentity, instructorIdFor, sealOpenid, unsealOpenid, paymentConfiguration, createJsapiPrepay, verifyAndDecryptNotification };
 }
 
 module.exports = { createWechatHelpers, sha256 };

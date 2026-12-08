@@ -33,7 +33,7 @@
       <view class="section-title">近期场次</view>
       <view wx:if="{{!upcoming.length}}" class="muted">暂无开放场次。</view>
       <view wx:for="{{upcoming}}" wx:key="key" class="row spread timed-slot">
-        <view class="grow"><view>{{item.date}}　{{item.label}}</view><view class="muted small">{{item.hours}} · 单场 {{item.capacity || course.maxCapacity}} 人</view></view>
+        <view class="grow"><view>{{item.dateLabel || item.date}}　{{item.label}}</view><view class="muted small">{{item.hours}} · 单场 {{item.capacity || course.maxCapacity}} 人</view></view>
         <button wx:if="{{item.remaining > 0}}" class="button secondary" data-date="{{item.date}}" data-slot="{{item.slot}}" bindtap="book">余 {{item.remaining}} 位</button>
         <text wx:else class="warning small">已约满</text>
       </view>

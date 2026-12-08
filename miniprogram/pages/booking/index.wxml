@@ -7,7 +7,7 @@
       <view class="section-title booking-title">{{course.title}}</view>
       <view wx:if="{{!openDates.length}}" class="muted">暂无开放场次。</view>
       <block wx:else>
-        <view class="form-item"><text class="label">开放日期</text><picker range="{{openDates}}" value="{{dateIndex}}" bindchange="changeDate"><view class="picker">{{date}}</view></picker></view>
+        <view class="form-item"><text class="label">开放日期</text><picker range="{{openDateLabels}}" value="{{dateIndex}}" bindchange="changeDate"><view class="picker">{{dateLabel || date}}</view></picker></view>
         <view class="form-item">
           <text class="label">场次</text>
           <view class="row wrap">

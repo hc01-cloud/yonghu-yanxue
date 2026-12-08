@@ -28,15 +28,24 @@ function courses(data) {
     }));
 }
 
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
 function chinaToday() {
   return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+function formatDateLabel(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return date || '';
+  const day = new Date(date + 'T00:00:00Z').getUTCDay();
+  return `${date}（${WEEKDAYS[day]}）`;
 }
 
 function sessions(data, courseId) {
   return (data.sessions || data.courseSessions || [])
     .filter(session => session.courseId === courseId && session.isOpen !== false && session.date >= chinaToday() && TIMES[session.slot])
     .map(session => ({
-      ...session, key: session.date + '_' + session.slot, label: TIMES[session.slot].label,
+      ...session, key: session.date + '_' + session.slot, dateLabel: formatDateLabel(session.date),
+      label: TIMES[session.slot].label,
       hours: TIMES[session.slot].hours, remaining: Number(session.remainingSeats ?? session.remaining ?? 0)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || Object.keys(TIMES).indexOf(a.slot) - Object.keys(TIMES).indexOf(b.slot));
@@ -74,4 +83,4 @@ const REFUND_RULES = [
   '未达最低成团人数，平台于开课 72 小时前通知，并办理全额退款。'
 ];
 
-module.exports = { VILLAGES, GRADES, TIMES, REFUND_RULES, courses, sessions, chinaToday, instructorStatus, formatOrder };
+module.exports = { VILLAGES, GRADES, TIMES, REFUND_RULES, courses, sessions, chinaToday, formatDateLabel, instructorStatus, formatOrder };

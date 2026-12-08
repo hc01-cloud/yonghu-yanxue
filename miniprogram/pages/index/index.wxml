@@ -1,7 +1,7 @@
 <view class="layout">
   <view class="mast">
-    <view class="hero-title">走进永湖五村</view>
-    <view class="mast-caption">中小学研学课程与乡土实践</view>
+    <view class="hero-title">山湖为卷，田野作堂</view>
+    <view class="mast-caption">万物研习 · 永湖在地研学实践平台</view>
   </view>
   <view class="panel search">
     <input class="input" value="{{keyword}}" bindinput="search" placeholder="搜索课程、主题或村名" confirm-type="search" maxlength="80" />
