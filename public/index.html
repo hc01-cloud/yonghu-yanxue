@@ -992,7 +992,9 @@ function showToast(msg, type = 'success') {
     ? 'bg-[#F5EDD6] text-[#14213D]'
     : 'bg-[#14213D] text-[#F4F5F7]';
   el.className = `pointer-events-auto px-4 py-3 rounded-2xl border border-stone-200/30 shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 ${colors} transition-all duration-300 animate-pop`;
-  el.innerHTML = `<span>${msg}</span>`;
+  const span = document.createElement('span');
+  span.textContent = String(msg ?? '');
+  el.appendChild(span);
   container.appendChild(el);
   setTimeout(() => {
     el.style.opacity = '0';
@@ -1473,17 +1475,17 @@ function renderVenuesView() {
               </div>
               <div class="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 data-venue-detail="${v.id}" class="font-bold text-[#14213D] text-base hover:text-[#A63A2B] cursor-pointer">${v.name}</h3>
-                  <p class="text-xs text-stone-600 mt-1.5 line-clamp-2 leading-relaxed">${v.intro}</p>
+                  <h3 data-venue-detail="${escapeHtml(v.id)}" class="font-bold text-[#14213D] text-base hover:text-[#A63A2B] cursor-pointer">${escapeHtml(v.name)}</h3>
+                  <p class="text-xs text-stone-600 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(v.intro)}</p>
                   <div class="mt-3 flex flex-wrap gap-1.5">
-                    ${v.facilities.slice(0, 4).map(fac => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D]">${fac}</span>`).join('')}
+                    ${(v.facilities || []).slice(0, 4).map(fac => `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D]">${escapeHtml(fac)}</span>`).join('')}
                   </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-dashed border-stone-200 flex items-center justify-between gap-2">
                   <span class="text-xs text-stone-500">关联课程 <strong class="text-[#14213D]">${linkedCourses.length}</strong> 门</span>
                   <div class="flex gap-2">
-                    <button data-venue-detail="${v.id}" class="tactile-pill px-3 py-1.5 rounded-xl bg-white text-xs font-semibold text-[#14213D]">查看详情</button>
-                    <button data-custom-venue="${v.name}" class="tactile-pill px-3 py-1.5 rounded-xl bg-[#F5EDD6] hover:bg-[#EADBB4] text-[#14213D] text-xs font-bold">向该场地定制</button>
+                    <button data-venue-detail="${escapeHtml(v.id)}" class="tactile-pill px-3 py-1.5 rounded-xl bg-white text-xs font-semibold text-[#14213D]">查看详情</button>
+                    <button data-custom-venue="${escapeHtml(v.name)}" class="tactile-pill px-3 py-1.5 rounded-xl bg-[#F5EDD6] hover:bg-[#EADBB4] text-[#14213D] text-xs font-bold">向该场地定制</button>
                   </div>
                 </div>
               </div>
@@ -1544,20 +1546,20 @@ function renderInstructorsView() {
             <div class="tactile-card p-5 flex flex-col justify-between">
               <div>
                 <div class="flex items-start gap-3.5">
-                  <div class="w-13 h-13 w-12 h-12 rounded-2xl ${inst.color} text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-sm">${inst.initial}</div>
+                  <div class="w-13 h-13 w-12 h-12 rounded-2xl ${escapeHtml(inst.color)} text-white font-bold text-lg flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(inst.initial)}</div>
                   <div class="min-w-0">
-                    <h3 class="font-bold text-[#14213D] text-base">${inst.name}</h3>
+                    <h3 class="font-bold text-[#14213D] text-base">${escapeHtml(inst.name)}</h3>
                     <div class="mt-1 flex flex-wrap gap-1.5">
-                      <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] font-semibold">${inst.category}</span>
-                      ${inst.themes.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D] font-medium">${t}</span>`).join('')}
+                      <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] font-semibold">${escapeHtml(inst.category)}</span>
+                      ${(inst.themes || []).map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D] font-medium">${escapeHtml(t)}</span>`).join('')}
                     </div>
                   </div>
                 </div>
-                <p class="mt-3.5 text-xs text-stone-600 leading-relaxed">${inst.bio}</p>
+                <p class="mt-3.5 text-xs text-stone-600 leading-relaxed">${escapeHtml(inst.bio)}</p>
                 <div class="mt-3 text-xs text-stone-600 bg-[#F4F5F7] border border-stone-200/80 rounded-2xl p-3 space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span>资质核验：</span>
-                    <span class="font-semibold text-[#14213D]">${inst.showCertNo ? `已核验（${inst.certNo}）` : '已通过平台资质核验'}</span>
+                    <span class="font-semibold text-[#14213D]">${inst.showCertNo && inst.certNo ? `已核验（${escapeHtml(inst.certNo)}）` : '已通过平台资质核验'}</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <span>${nextDate.label}：</span>
@@ -2212,7 +2214,7 @@ function renderMiniBookTab() {
             <div class="flex justify-between"><span>场次时间</span><strong class="text-[#14213D]">${order.date} ${slotMeta.label}</strong></div>
             <div class="flex justify-between"><span>预约人数</span><strong class="text-[#14213D]">学生 ${order.studentCount} 人，成人 ${order.adultCount} 人</strong></div>
             <div class="flex justify-between"><span>授课讲师</span><strong class="text-[#14213D]">${inst ? inst.name : '平台指派（24 小时内确认）'}</strong></div>
-            <div class="flex justify-between"><span>联系人</span><strong class="text-[#14213D]">${order.contactName}（${maskPhone(order.contactPhone)}）</strong></div>
+            <div class="flex justify-between"><span>联系人</span><strong class="text-[#14213D]">${escapeHtml(order.contactName)}（${escapeHtml(maskPhone(order.contactPhone))}）</strong></div>
             <div class="flex justify-between pt-2 border-t border-dashed border-stone-200 text-sm">
               <span class="font-semibold text-[#14213D]">微信支付实付</span>
               <strong class="text-lg font-bold text-[#A63A2B]">¥${order.totalPrice}</strong>
@@ -2398,28 +2400,28 @@ function renderMiniOrdersTab() {
         return `
           <div class="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-sm space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] text-stone-400 font-mono">${o.id}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}">${st.text}</span>
+              <span class="text-[11px] text-stone-400 font-mono">${escapeHtml(o.id)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}">${escapeHtml(st.text)}</span>
             </div>
-            <div class="font-bold text-[#14213D]">${c ? c.title : o.courseId}</div>
+            <div class="font-bold text-[#14213D]">${escapeHtml(c ? c.title : o.courseId)}</div>
             <div class="text-stone-600 space-y-0.5">
-              <div>场次：${o.date} ${sm.label} · 学生 ${o.studentCount} 人，成人 ${o.adultCount} 人</div>
-              <div>讲师：${inst ? inst.name : '平台指派'} ${o.instructorAssignType === 'platform' && !o.instructorConfirmed && o.status === 'paid' ? '<span class="text-[#A63A2B]">（待讲师 24 小时内确认）</span>' : ''}</div>
-              <div>金额：<strong class="text-[#A63A2B]">¥${o.totalPrice}</strong></div>
+              <div>场次：${escapeHtml(o.date)} ${escapeHtml(sm ? sm.label : o.slot)} · 学生 ${escapeHtml(o.studentCount)} 人，成人 ${escapeHtml(o.adultCount)} 人</div>
+              <div>讲师：${escapeHtml(inst ? inst.name : '平台指派')} ${o.instructorAssignType === 'platform' && !o.instructorConfirmed && o.status === 'paid' ? '<span class="text-[#A63A2B]">（待讲师 24 小时内确认）</span>' : ''}</div>
+              <div>金额：<strong class="text-[#A63A2B]">¥${escapeHtml(o.totalPrice)}</strong></div>
             </div>
             ${o.status === 'paid' || o.status === 'arrived' ? `
               <div class="p-3 rounded-xl bg-[#F4F5F7] border border-dashed border-stone-300 flex items-center gap-3">
                 ${renderMiniQRSVG(o.verifyCode, 72)}
                 <div>
                   <div class="text-[11px] text-stone-500">现场核销数字码</div>
-                  <div class="text-base font-bold font-mono tracking-wider text-[#14213D]">${o.verifyCode}</div>
+                  <div class="text-base font-bold font-mono tracking-wider text-[#14213D]">${escapeHtml(o.verifyCode)}</div>
                   <div class="text-[10px] text-stone-500 mt-0.5">到场后出示予运营或场地联系人核销</div>
                 </div>
               </div>
             ` : ''}
             <div class="flex gap-2 pt-1">
-              ${o.status === 'locked' ? `<button data-resume-pay="${o.id}" class="flex-1 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">前往支付</button>` : ''}
-              ${o.status === 'paid' ? `<button data-refund-order="${o.id}" class="flex-1 py-1.5 rounded-xl border border-[#A63A2B] text-[#A63A2B] hover:bg-[#FBF0EE] font-semibold">申请退改（释放档期）</button>` : ''}
+              ${o.status === 'locked' ? `<button data-resume-pay="${escapeHtml(o.id)}" class="flex-1 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">前往支付</button>` : ''}
+              ${o.status === 'paid' ? `<button data-refund-order="${escapeHtml(o.id)}" class="flex-1 py-1.5 rounded-xl border border-[#A63A2B] text-[#A63A2B] hover:bg-[#FBF0EE] font-semibold">申请退改（释放档期）</button>` : ''}
             </div>
           </div>
         `;
@@ -2429,11 +2431,11 @@ function renderMiniOrdersTab() {
       ${state.customLeads.map(l => `
         <div class="bg-white rounded-2xl p-3.5 border border-stone-200 text-xs space-y-1">
           <div class="flex justify-between">
-            <span class="font-bold text-[#14213D]">${l.clientType}（${l.studentCount} 名学生）</span>
-            <span class="px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] font-semibold">${l.status}</span>
+            <span class="font-bold text-[#14213D]">${escapeHtml(l.clientType)}（${escapeHtml(l.studentCount)} 名学生）</span>
+            <span class="px-2 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] font-semibold">${escapeHtml(l.status)}</span>
           </div>
-          <div class="text-stone-600">意向场地：${l.venueName} · ${l.date}（${l.days}）</div>
-          ${l.followUpNote ? `<div class="text-[11px] text-[#14213D] bg-[#EBF0F7] p-2 rounded-xl mt-1">运营跟进：${l.followUpNote}</div>` : ''}
+          <div class="text-stone-600">意向场地：${escapeHtml(l.venueName)} · ${escapeHtml(l.date)}（${escapeHtml(l.days)}）</div>
+          ${l.followUpNote ? `<div class="text-[11px] text-[#14213D] bg-[#EBF0F7] p-2 rounded-xl mt-1">运营跟进：${escapeHtml(l.followUpNote)}</div>` : ''}
         </div>
       `).join('')}
     </div>
@@ -2483,13 +2485,13 @@ function renderMiniInstructorTab() {
           return `
             <div class="bg-white rounded-2xl p-3.5 border border-stone-200 text-xs space-y-1.5">
               <div class="flex justify-between">
-                <span class="font-bold text-[#14213D]">${o.date} ${sm.label}</span>
+                <span class="font-bold text-[#14213D]">${escapeHtml(o.date)} ${escapeHtml(sm ? sm.label : o.slot)}</span>
                 <span class="px-2 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D] font-semibold">${o.status === 'locked' ? '锁位中' : o.status === 'completed' ? '已完成' : '已排课'}</span>
               </div>
-              <div class="text-[#14213D] font-medium">${c ? c.title : o.courseId}</div>
-              <div class="text-stone-500">人数：学生 ${o.studentCount} 人，成人 ${o.adultCount} 人 · 联系人：${o.contactName}</div>
+              <div class="text-[#14213D] font-medium">${escapeHtml(c ? c.title : o.courseId)}</div>
+              <div class="text-stone-500">人数：学生 ${escapeHtml(o.studentCount)} 人，成人 ${escapeHtml(o.adultCount)} 人 · 联系人：${escapeHtml(o.contactName)}</div>
               ${o.instructorAssignType === 'platform' && !o.instructorConfirmed && o.status === 'paid' ? `
-                <button data-inst-confirm="${o.id}" class="tactile-pill w-full mt-1 py-2 rounded-xl bg-[#F5EDD6] text-[#14213D] font-semibold">
+                <button data-inst-confirm="${escapeHtml(o.id)}" class="tactile-pill w-full mt-1 py-2 rounded-xl bg-[#F5EDD6] text-[#14213D] font-semibold">
                   平台指派订单 · 点击 24 小时内确认接单
                 </button>
               ` : ''}
@@ -2851,10 +2853,10 @@ function renderAdminApprovals() {
           ${approvedInsts.map(i => `
             <div class="p-3 rounded-2xl bg-[#F4F5F7] border border-stone-200 flex items-center justify-between gap-2">
               <div>
-                <div class="font-semibold text-[#14213D]">${i.name}</div>
-                <div class="text-[11px] text-stone-500">${i.certNo}</div>
+                <div class="font-semibold text-[#14213D]">${escapeHtml(i.name)}</div>
+                <div class="text-[11px] text-stone-500">${escapeHtml(i.certNo)}</div>
               </div>
-              <button data-toggle-cert="${i.id}" class="px-3 py-1 rounded-full font-semibold border border-stone-200 ${i.showCertNo ? 'bg-[#EBF0F7] text-[#14213D]' : 'bg-stone-200 text-stone-600'}">
+              <button data-toggle-cert="${escapeHtml(i.id)}" class="px-3 py-1 rounded-full font-semibold border border-stone-200 ${i.showCertNo ? 'bg-[#EBF0F7] text-[#14213D]' : 'bg-stone-200 text-stone-600'}">
                 ${i.showCertNo ? '前台公开' : '仅后台可见'}
               </button>
             </div>
@@ -2915,26 +2917,26 @@ function renderAdminOrders() {
               return `
                 <tr class="hover:bg-[#F4F5F7]">
                   <td class="py-3 px-4 font-mono">
-                    <div class="font-semibold text-[#14213D]">${o.id}</div>
-                    <div class="text-[11px] text-[#2B4C7E]">核销码：${o.verifyCode || '-'}</div>
+                    <div class="font-semibold text-[#14213D]">${escapeHtml(o.id)} ${(o.paymentProvider === 'pilot-mock' || o.isPilotMock) ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">演练</span>' : ''}</div>
+                    <div class="text-[11px] text-[#2B4C7E]">核销码：${escapeHtml(o.verifyCode || '-')}</div>
                   </td>
                   <td class="py-3 px-4">
-                    <div class="font-semibold text-[#14213D] max-w-[200px] truncate">${c ? c.title : o.courseId}</div>
-                    <div class="text-[11px] text-stone-500">${o.date} ${sm.label}</div>
+                    <div class="font-semibold text-[#14213D] max-w-[200px] truncate">${escapeHtml(c ? c.title : o.courseId)}</div>
+                    <div class="text-[11px] text-stone-500">${escapeHtml(o.date)} ${escapeHtml(sm ? sm.label : o.slot)}</div>
                   </td>
                   <td class="py-3 px-4">
-                    <div class="font-medium">${o.contactName} ${o.orderType === 'group' ? '<span class="px-1.5 py-0.5 rounded bg-[#F5EDD6] text-[#14213D] text-[10px]">团体</span>' : ''}</div>
-                    <div class="text-[11px] text-stone-500 font-mono">${displayPhone}</div>
+                    <div class="font-medium">${escapeHtml(o.contactName)} ${o.orderType === 'group' ? '<span class="px-1.5 py-0.5 rounded bg-[#F5EDD6] text-[#14213D] text-[10px]">团体</span>' : ''}</div>
+                    <div class="text-[11px] text-stone-500 font-mono">${escapeHtml(displayPhone)}</div>
                   </td>
                   <td class="py-3 px-4">
-                    <div>生 ${o.studentCount} / 成 ${o.adultCount}</div>
-                    <div class="font-bold text-[#A63A2B]">¥${o.totalPrice}</div>
+                    <div>生 ${escapeHtml(o.studentCount)} / 成 ${escapeHtml(o.adultCount)}</div>
+                    <div class="font-bold text-[#A63A2B]">¥${escapeHtml(o.totalPrice)}</div>
                   </td>
-                  <td class="py-3 px-4">${inst ? inst.name : '平台指派'}</td>
-                  <td class="py-3 px-4 font-semibold">${o.status}</td>
+                  <td class="py-3 px-4">${escapeHtml(inst ? inst.name : '平台指派')}</td>
+                  <td class="py-3 px-4 font-semibold">${escapeHtml(o.status)}</td>
                   <td class="py-3 px-4 text-right space-x-1.5">
-                    ${o.status === 'paid' ? `<button data-quick-verify="${o.id}" class="px-2.5 py-1 rounded-lg bg-[#EBF0F7] text-[#14213D] font-semibold">核销</button>` : ''}
-                    ${o.status === 'paid' || o.status === 'locked' ? `<button data-refund-order="${o.id}" class="px-2.5 py-1 rounded-lg bg-[#FBF0EE] text-[#913022] font-semibold">退款释放</button>` : ''}
+                    ${o.status === 'paid' ? `<button data-quick-verify="${escapeHtml(o.id)}" class="px-2.5 py-1 rounded-lg bg-[#EBF0F7] text-[#14213D] font-semibold">核销</button>` : ''}
+                    ${o.status === 'paid' || o.status === 'locked' ? `<button data-refund-order="${escapeHtml(o.id)}" class="px-2.5 py-1 rounded-lg bg-[#FBF0EE] text-[#913022] font-semibold">退款释放</button>` : ''}
                   </td>
                 </tr>
               `;
@@ -2969,17 +2971,17 @@ function renderAdminSchedule() {
             <div class="p-4 rounded-2xl bg-[#F4F5F7] border border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
               <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-[#14213D]">${o.date} ${sm.label}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D] font-medium">${o.id}</span>
+                  <span class="font-bold text-[#14213D]">${escapeHtml(o.date)} ${escapeHtml(sm ? sm.label : o.slot)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#EBF0F7] text-[#14213D] font-medium">${escapeHtml(o.id)}</span>
                 </div>
-                <div class="font-semibold text-[#14213D]">${c ? c.title : o.courseId}</div>
-                <div class="text-stone-600">当前讲师：<strong class="text-[#A63A2B]">${curInst ? curInst.name : '待指派'}</strong></div>
+                <div class="font-semibold text-[#14213D]">${escapeHtml(c ? c.title : o.courseId)}</div>
+                <div class="text-stone-600">当前讲师：<strong class="text-[#A63A2B]">${escapeHtml(curInst ? curInst.name : '待指派')}</strong></div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <select id="reassign-select-${o.id}" class="px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs">
-                  ${candidates.length === 0 ? `<option value="">暂无其他空闲绑定讲师</option>` : candidates.map(ci => `<option value="${ci.id}">改派予：${ci.name}（空闲）</option>`).join('')}
+                <select id="reassign-select-${escapeHtml(o.id)}" class="px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs">
+                  ${candidates.length === 0 ? `<option value="">暂无其他空闲绑定讲师</option>` : candidates.map(ci => `<option value="${escapeHtml(ci.id)}">改派予：${escapeHtml(ci.name)}（空闲）</option>`).join('')}
                 </select>
-                <button data-reassign-order="${o.id}" ${candidates.length === 0 ? 'disabled' : ''} class="tactile-pill px-3.5 py-2 rounded-xl bg-[#F5EDD6] disabled:bg-stone-200 text-[#14213D] font-semibold">
+                <button data-reassign-order="${escapeHtml(o.id)}" ${candidates.length === 0 ? 'disabled' : ''} class="tactile-pill px-3.5 py-2 rounded-xl bg-[#F5EDD6] disabled:bg-stone-200 text-[#14213D] font-semibold">
                   一键改派
                 </button>
               </div>
@@ -2999,22 +3001,22 @@ function renderAdminLeads() {
         <div class="tactile-panel p-5 bg-white text-xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="font-mono text-stone-400">${l.id}</span>
-              <span class="font-bold text-sm text-[#14213D]">${l.clientType} · ${l.contactName}（${state.adminHighPrivilege ? l.phone : maskPhone(l.phone)}）</span>
+              <span class="font-mono text-stone-400">${escapeHtml(l.id)}</span>
+              <span class="font-bold text-sm text-[#14213D]">${escapeHtml(l.clientType)} · ${escapeHtml(l.contactName)}（${escapeHtml(state.adminHighPrivilege ? l.phone : maskPhone(l.phone))}）</span>
             </div>
-            <select data-lead-status="${l.id}" class="px-3 py-1.5 rounded-xl border border-stone-200 bg-[#F5EDD6] text-[#14213D] font-semibold">
-              ${leadStatuses.map(st => `<option value="${st}" ${l.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            <select data-lead-status="${escapeHtml(l.id)}" class="px-3 py-1.5 rounded-xl border border-stone-200 bg-[#F5EDD6] text-[#14213D] font-semibold">
+              ${leadStatuses.map(st => `<option value="${escapeHtml(st)}" ${l.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
             </select>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#14213D] bg-[#F4F5F7] border border-stone-200/80 p-3 rounded-xl">
-            <div>意向场地：<strong>${l.venueName}</strong></div>
-            <div>日期与天数：<strong>${l.date}（${l.days}）</strong></div>
-            <div>人数与预算：<strong>生 ${l.studentCount} / 带队 ${l.leaderCount} · ${l.budget}</strong></div>
+            <div>意向场地：<strong>${escapeHtml(l.venueName)}</strong></div>
+            <div>日期与天数：<strong>${escapeHtml(l.date)}（${escapeHtml(l.days)}）</strong></div>
+            <div>人数与预算：<strong>生 ${escapeHtml(l.studentCount)} / 带队 ${escapeHtml(l.leaderCount)} · ${escapeHtml(l.budget)}</strong></div>
           </div>
-          <div class="text-stone-600">意向主题：${l.themes.join('、')} · 备注：${l.note || '无'}</div>
+          <div class="text-stone-600">意向主题：${escapeHtml((l.themes || []).join('、'))} · 备注：${escapeHtml(l.note || '无')}</div>
           <div class="flex gap-2">
-            <input id="lead-note-${l.id}" value="${l.followUpNote || ''}" placeholder="请填写运营跟进记录..." class="flex-1 px-3 py-1.5 rounded-xl border border-stone-200" />
-            <button data-save-lead-note="${l.id}" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">保存跟进</button>
+            <input id="lead-note-${escapeHtml(l.id)}" value="${escapeHtml(l.followUpNote || '')}" placeholder="请填写运营跟进记录..." class="flex-1 px-3 py-1.5 rounded-xl border border-stone-200" />
+            <button data-save-lead-note="${escapeHtml(l.id)}" class="tactile-pill px-3.5 py-1.5 rounded-xl bg-[#14213D] text-white font-semibold">保存跟进</button>
           </div>
         </div>
       `).join('')}
@@ -3417,9 +3419,14 @@ document.addEventListener('click', async e => {
       showToast('权限受限：请先开启高级运营权限后再导出学生投保名单', 'error');
       return;
     }
+    const csvCell = val => {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
     const header = '订单号,课程ID,日期,联系人,手机号,学生姓名,学段,人数\n';
     const rows = state.orders.filter(o => o.status === 'paid' || o.status === 'arrived').map(o =>
-      `${o.id},${o.courseId},${o.date},${o.contactName},${o.contactPhone},${o.studentName},${o.studentGrade},${o.studentCount}`
+      [o.id, o.courseId, o.date, o.contactName, o.contactPhone, o.studentName, o.studentGrade, o.studentCount].map(csvCell).join(',')
     ).join('\n');
     const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -3740,7 +3747,9 @@ document.addEventListener('submit', async e => {
       studentName: b.studentName,
       studentGrade: b.studentGrade,
       guardianPhone: b.guardianPhone,
-      smsCode: b.smsCode || '8888'
+      smsCode: b.smsCode || '8888',
+      acceptedRefundPolicy: true,
+      acceptedMinorPrivacy: true
     };
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;

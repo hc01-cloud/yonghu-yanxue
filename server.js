@@ -5,6 +5,14 @@ const { initDatabase, loadData, getAuditLogs, runTransaction, isPostgres } = req
 const { createWechatHelpers, sha256 } = require('./wechat');
 
 const app = express();
+app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  next();
+});
 app.use(express.json({
   limit: '2mb',
   verify: (req, res, buffer) => {
@@ -24,13 +32,49 @@ app.use('/api', async (req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-const IS_PRODUCTION = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (IS_PRODUCTION ? '' : 'yonghu2026');
+const IS_PRODUCTION = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1' || process.env.ZEABUR === '1' || Boolean(process.env.VERCEL_ENV);
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || (IS_PRODUCTION ? '' : (ADMIN_PASSWORD ? crypto.createHash('sha256').update(ADMIN_PASSWORD + ':yh-salt').digest('hex') : ''));
 const ADMIN_AUTH_CONFIGURED = Boolean(ADMIN_PASSWORD && TOKEN_SECRET && (!IS_PRODUCTION || TOKEN_SECRET.length >= 32));
+const MOCK_PAY_ENABLED = process.env.WX_REAL_PAY_ENABLED !== 'true' && (process.env.PILOT_MOCK_PAY_ENABLED === 'true' || !IS_PRODUCTION);
+const MAX_LOCKED_ORDERS_PER_PHONE = 3;
 const wechat = createWechatHelpers(process.env);
 const ACTIVE_ORDER_STATUSES = ['locked', 'paid', 'arrived', 'completed'];
 const DEFAULT_ROLLING_DAYS = 14;
+
+function getClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
+  return req.ip || req.socket?.remoteAddress || 'unknown';
+}
+
+function createRateLimiter({ windowMs, max, code = 'RATE_LIMITED', message = '请求过于频繁，请稍后再试' }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (hits.size > 5000) {
+      for (const [key, entry] of hits.entries()) {
+        if (entry.resetAt <= now) hits.delete(key);
+      }
+    }
+    const ip = getClientIp(req);
+    const entry = hits.get(ip);
+    if (!entry || entry.resetAt <= now) {
+      hits.set(ip, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      res.setHeader('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      return jsonError(res, 429, code, message);
+    }
+    next();
+  };
+}
+
+const adminLoginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, code: 'LOGIN_RATE_LIMITED', message: '登录尝试过于频繁，请 15 分钟后再试' });
+const orderCreateLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 20, code: 'ORDER_RATE_LIMITED', message: '下单请求过于频繁，请稍后再试' });
+const publicSubmitLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, code: 'SUBMIT_RATE_LIMITED', message: '提交过于频繁，请稍后再试' });
 
 function createAdminToken() {
   const payload = Buffer.from(JSON.stringify({ role: 'admin', exp: Date.now() + 24 * 60 * 60 * 1000 })).toString('base64url');
@@ -285,7 +329,7 @@ function buildMiniState(data) {
     bio: instructor.bio, boundCourses: instructor.boundCourses, certNo: instructor.showCertNo ? instructor.certNo : undefined
   }));
   const instructorBusy = [];
-  for (const instructor of data.instructors || []) {
+  for (const instructor of (data.instructors || []).filter(item => item.status === 'approved')) {
     for (const key of instructor.restSlots || []) {
       const separator = key.lastIndexOf('_');
       if (separator > 0) instructorBusy.push({ instructorId: instructor.id, date: key.slice(0, separator), slot: key.slice(separator + 1), status: 'rest' });
@@ -301,9 +345,19 @@ function buildMiniState(data) {
 
 function applySuccessfulWechatPayment(data, order, transaction) {
   if (order.paymentTransactionId === transaction.transaction_id) return { order, idempotent: true };
+  if (order.latePayment && order.latePayment.transactionId === transaction.transaction_id) return { order, idempotent: true, latePayment: true };
   if (order.paymentTransactionId) return { status: 409, code: 'PAYMENT_TRANSACTION_CONFLICT', error: '订单已由另一笔微信支付交易完成' };
   if (!order.prepayRequestedAt) return { status: 409, code: 'WECHAT_PREPAY_REQUIRED', error: '订单没有对应的微信预下单记录' };
-  if (order.status !== 'locked') return { status: 409, code: 'ORDER_NOT_PAYABLE', error: '订单已失效、退款或完成，支付结果需人工核对' };
+  if (order.status !== 'locked') {
+    order.latePayment = {
+      transactionId: transaction.transaction_id,
+      paidAt: transaction.success_time || new Date().toISOString(),
+      amountTotal: transaction.amount ? Number(transaction.amount.total) : null,
+      needsManualRefund: true,
+      recordedAt: new Date().toISOString()
+    };
+    return { order, latePayment: true };
+  }
   order.status = 'paid';
   order.lockExpiresAt = null;
   order.paidAt = transaction.success_time || new Date().toISOString();
@@ -314,6 +368,25 @@ function applySuccessfulWechatPayment(data, order, transaction) {
   const course = (data.courses || []).find(item => item.id === order.courseId);
   if (course) course.sales = Number(course.sales || 0) + 1;
   return { order, idempotent: false };
+}
+
+function hasExpiredLocks(data) {
+  const now = Date.now();
+  const prepayGraceMs = 5 * 60 * 1000;
+  return (data.orders || []).some(o => {
+    if (o.status !== 'locked' || !o.lockExpiresAt) return false;
+    const deadline = o.prepayRequestedAt ? (Number(o.lockExpiresAt) + prepayGraceMs) : Number(o.lockExpiresAt);
+    return deadline <= now;
+  });
+}
+
+async function loadFreshData() {
+  let data = await loadData();
+  if (hasExpiredLocks(data)) {
+    await runTransaction(async current => { releaseExpiredLocksInData(current); });
+    data = await loadData();
+  }
+  return data;
 }
 
 function releaseExpiredLocksInData(data) {
@@ -339,9 +412,9 @@ app.get('/api/health', (req, res) => {
 });
 
 // Admin Auth
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', adminLoginLimiter, (req, res) => {
   if (!ADMIN_AUTH_CONFIGURED) {
-    return jsonError(res, 503, 'ADMIN_AUTH_NOT_CONFIGURED', '生产环境尚未配置 ADMIN_PASSWORD 与至少 32 位的 ADMIN_TOKEN_SECRET，后台登录已关闭');
+    return jsonError(res, 503, 'ADMIN_AUTH_NOT_CONFIGURED', '尚未配置 ADMIN_PASSWORD（及生产环境至少 32 位的 ADMIN_TOKEN_SECRET），后台登录已关闭');
   }
   const { password } = req.body || {};
   if (typeof password !== 'string' || !safeTokenEqual(password, ADMIN_PASSWORD)) {
@@ -444,16 +517,17 @@ app.post('/api/wechat/pay/prepay', async (req, res) => {
 });
 
 app.post('/api/wechat/pay/notify', async (req, res) => {
+  const failNotify = (status, code, message) => res.status(status).json({ code: 'FAIL', errorCode: code, message });
   try {
     if (process.env.WX_REAL_PAY_ENABLED !== 'true') {
-      return jsonError(res, 503, 'WECHAT_REAL_PAY_DISABLED', '真实微信支付回调处理尚未启用，未修改任何订单状态');
+      return failNotify(503, 'WECHAT_REAL_PAY_DISABLED', '真实微信支付回调处理尚未启用，未修改任何订单状态');
     }
     const { transaction } = wechat.verifyAndDecryptNotification(req);
     if (transaction.trade_state !== 'SUCCESS' || !transaction.out_trade_no || !transaction.transaction_id) {
-      return jsonError(res, 400, 'WECHAT_NOTIFY_TRANSACTION_INVALID', '微信支付回调未包含可确认的成功交易');
+      return failNotify(400, 'WECHAT_NOTIFY_TRANSACTION_INVALID', '微信支付回调未包含可确认的成功交易');
     }
     if (transaction.appid !== process.env.WX_APPID || transaction.mchid !== process.env.WX_MCH_ID) {
-      return jsonError(res, 401, 'WECHAT_NOTIFY_MERCHANT_MISMATCH', '微信支付回调的应用或商户信息不匹配');
+      return failNotify(401, 'WECHAT_NOTIFY_MERCHANT_MISMATCH', '微信支付回调的应用或商户信息不匹配');
     }
     const result = await runTransaction(async data => {
       const order = (data.orders || []).find(item => item.id === transaction.out_trade_no);
@@ -464,18 +538,20 @@ app.post('/api/wechat/pay/notify', async (req, res) => {
       }
       return applySuccessfulWechatPayment(data, order, transaction);
     }, 'WECHAT_PAY_NOTIFY', `order=${transaction.out_trade_no} transaction=${transaction.transaction_id}`);
-    if (result.error) return jsonError(res, result.status, result.code, result.error);
-    res.status(200).json({ code: 'SUCCESS', message: result.idempotent ? '重复通知已幂等处理' : '成功' });
+    if (result.error) return failNotify(result.status, result.code, result.error);
+    res.status(200).json({
+      code: 'SUCCESS',
+      message: result.latePayment ? '超期付款已记录待人工退款核对' : (result.idempotent ? '重复通知已幂等处理' : '成功')
+    });
   } catch (err) {
-    jsonError(res, err.status || 500, err.code || 'WECHAT_NOTIFY_FAILED', err.message);
+    failNotify(err.status || 500, err.code || 'WECHAT_NOTIFY_FAILED', err.message);
   }
 });
 
-// Unified State (Server-side Phone Masking for Non-Admin Visitors!)
+// Unified State (Server-side Allowlist & Phone Masking for Non-Admin Visitors!)
 app.get('/api/state', async (req, res) => {
   try {
-    await runTransaction(async data => { releaseExpiredLocksInData(data); });
-    const raw = await loadData();
+    const raw = await loadFreshData();
     const isAdmin = verifyAdminToken(req);
 
     if (req.query.client === 'mini') {
@@ -488,7 +564,7 @@ app.get('/api/state', async (req, res) => {
       });
     }
 
-    // Mask phone numbers for unauthenticated requests to enforce PRD Section 7 & 10
+    // Strict allowlist for unauthenticated requests to prevent leaking pending/rejected applicants or hidden certNo
     const { wechatIdentities, ...stateWithoutWechatIdentities } = raw;
     const adminSafeData = {
       ...stateWithoutWechatIdentities,
@@ -499,9 +575,20 @@ app.get('/api/state', async (req, res) => {
       })
     };
     const safeData = isAdmin ? adminSafeData : {
-      ...adminSafeData,
-      venues: (raw.venues || []).map(v => ({ ...v, phone: maskPhone(v.phone) })),
-      instructors: (raw.instructors || []).map(i => ({ ...i, phone: maskPhone(i.phone) })),
+      courses: (raw.courses || []).filter(c => c.status !== 'offline'),
+      venues: (raw.venues || []).filter(v => v.status === 'approved').map(v => ({
+        id: v.id, status: v.status, name: v.name, type: v.type, village: v.village,
+        address: v.address, contact: v.contact, phone: maskPhone(v.phone),
+        certInfo: v.certInfo, capacity: v.capacity, grades: v.grades,
+        facilities: v.facilities, intro: v.intro, tags: v.tags, desc: v.desc, imgKey: v.imgKey
+      })),
+      instructors: (raw.instructors || []).filter(i => i.status === 'approved').map(i => ({
+        id: i.id, status: i.status, showCertNo: Boolean(i.showCertNo),
+        name: i.name, initial: i.initial, color: i.color, category: i.category,
+        themes: i.themes, certNo: i.showCertNo ? i.certNo : undefined,
+        phone: maskPhone(i.phone), bio: i.bio, boundCourses: i.boundCourses,
+        restSlots: i.restSlots || []
+      })),
       orders: (raw.orders || []).map(o => ({
         courseId: o.courseId,
         date: o.date,
@@ -524,7 +611,7 @@ app.get('/api/state', async (req, res) => {
 });
 
 // Atomic Order Creation (Reads Dynamic Course Capacity from PostgreSQL!)
-app.post('/api/orders', async (req, res) => {
+app.post('/api/orders', orderCreateLimiter, async (req, res) => {
   try {
     const input = req.body || {};
     const isMini = input.client === 'miniprogram' || req.get('X-Client') === 'miniprogram';
@@ -535,13 +622,13 @@ app.post('/api/orders', async (req, res) => {
     if (input.idCard || input.studentIdCard || input.minorIdCard) {
       return jsonError(res, 400, 'MINOR_ID_CARD_FORBIDDEN', '预约表单不得采集未成年人身份证号');
     }
-    if (isMini && process.env.SMS_VERIFICATION_MODE !== 'provider' && String(input.smsCode || '') !== String(process.env.PILOT_SMS_CODE || '8888')) {
-      return jsonError(res, 400, 'SMS_CODE_INVALID', '验证码不正确，试点演练验证码为 8888');
-    }
-    if (isMini && process.env.SMS_VERIFICATION_MODE === 'provider') {
+    if (process.env.SMS_VERIFICATION_MODE === 'provider') {
       return jsonError(res, 501, 'SMS_PROVIDER_ADAPTER_REQUIRED', '短信验证服务尚未接入，已拒绝在未核验验证码的情况下创建订单');
     }
-    if (isMini && !(input.acceptedRefundPolicy === true && input.acceptedMinorPrivacy === true)) {
+    if (String(input.smsCode || '') !== String(process.env.PILOT_SMS_CODE || '8888')) {
+      return jsonError(res, 400, 'SMS_CODE_INVALID', '验证码不正确，试点演练验证码为 8888');
+    }
+    if (!(input.acceptedRefundPolicy === true && input.acceptedMinorPrivacy === true)) {
       return jsonError(res, 400, 'AGREEMENTS_REQUIRED', '请先阅读并同意退改规则与未成年人隐私保护指引');
     }
     const manageToken = crypto.randomBytes(32).toString('base64url');
@@ -581,8 +668,12 @@ app.post('/api/orders', async (req, res) => {
       const maxCap = Number(course.maxCapacity) || 30;
       const occupied = occupiedSeats(data, course.id, input.date, input.slot);
       const requested = studentCount + adultCount;
-      if (occupied + requested > maxCap) {
+      if (requested > maxCap || occupied + requested > maxCap) {
         return { error: '当前场次剩余名额不足，请调整人数或更换场次' };
+      }
+      const activeLockedByPhone = (data.orders || []).filter(o => o.status === 'locked' && o.contactPhone === String(input.contactPhone)).length;
+      if (activeLockedByPhone >= MAX_LOCKED_ORDERS_PER_PHONE) {
+        return { error: `同一手机号最多同时保留 ${MAX_LOCKED_ORDERS_PER_PHONE} 笔待支付订单，请先完成支付或释放已有锁位`, code: 'TOO_MANY_LOCKED_ORDERS' };
       }
 
       const instructorId = input.instructorId && input.instructorId !== 'PLATFORM' ? input.instructorId : 'PLATFORM';
@@ -600,7 +691,7 @@ app.post('/api/orders', async (req, res) => {
         const lead = (data.customLeads || []).find(item => item.id === input.customLeadId);
         if (!lead || !identity || lead.ownerId !== identity.sub) return { error: '关联的定制需求不存在或不属于当前账户', code: 'CUSTOM_LEAD_FORBIDDEN' };
       }
-      let id = isMini ? `YH${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}` : String(input.id || `YH${Date.now()}`);
+      let id = `YH${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
       while ((data.orders || []).some(item => item.id === id)) id = `YH${Date.now()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
       const order = {
         id,
@@ -642,8 +733,7 @@ app.post('/api/orders', async (req, res) => {
 
 app.get('/api/orders/:id', async (req, res) => {
   try {
-    await runTransaction(async data => { releaseExpiredLocksInData(data); });
-    const data = await loadData();
+    const data = await loadFreshData();
     const order = (data.orders || []).find(item => item.id === req.params.id);
     if (!order) return jsonError(res, 404, 'ORDER_NOT_FOUND', '未查询到该订单');
     if (!canAccessOrder(req, order)) return jsonError(res, 403, 'ORDER_ACCESS_DENIED', '订单管理凭证无效或当前微信账户无权查看该订单');
@@ -658,8 +748,7 @@ app.get('/api/wechat/orders', async (req, res) => {
   try {
     const identity = wechat.getIdentity(req);
     if (!identity) return jsonError(res, 401, 'WECHAT_SESSION_REQUIRED', '请先完成微信登录');
-    await runTransaction(async data => { releaseExpiredLocksInData(data); });
-    const data = await loadData();
+    const data = await loadFreshData();
     const orders = (data.orders || []).filter(order => order.ownerId === identity.sub).map(order => {
       const lead = order.customLeadId ? (data.customLeads || []).find(item => item.id === order.customLeadId) : null;
       return { ...publicOrder(order), customLead: orderLeadProgress(lead) };
@@ -676,6 +765,9 @@ app.post('/api/orders/:id/pay', async (req, res) => {
     if (process.env.WX_REAL_PAY_ENABLED === 'true') {
       return jsonError(res, 403, 'MOCK_PAY_DISABLED', '当前已启用真实微信支付，禁止调用模拟支付接口');
     }
+    if (!MOCK_PAY_ENABLED) {
+      return jsonError(res, 403, 'MOCK_PAY_DISABLED', '生产环境默认关闭模拟支付；如需试点演练，请显式配置 PILOT_MOCK_PAY_ENABLED=true');
+    }
     const result = await runTransaction(async data => {
       releaseExpiredLocksInData(data);
       const o = data.orders.find(x => x.id === req.params.id);
@@ -689,6 +781,7 @@ app.post('/api/orders/:id/pay', async (req, res) => {
       o.lockExpiresAt = null;
       o.paidAt = new Date().toISOString();
       o.paymentProvider = 'pilot-mock';
+      o.isPilotMock = true;
       const c = (data.courses || []).find(x => x.id === o.courseId);
       if (c) c.sales = Number(c.sales || 0) + 1;
       return { order: o };
@@ -735,8 +828,9 @@ app.post('/api/orders/:id/refund', async (req, res) => {
       if (o.prepayRequestedAt) {
         return { status: 409, code: 'WECHAT_PAYMENT_PENDING', error: '真实支付尚待确认，请联系运营人员核对订单状态' };
       }
-      let refundRate = 1;
-      if (wasPaid && o.client === 'miniprogram') {
+      const isAdmin = verifyAdminToken(req);
+      let refundRate = wasPaid ? 1 : 0;
+      if (wasPaid && !isAdmin) {
         const hours = hoursUntilSession(o);
         if (hours < 24) return { status: 409, code: 'REFUND_WINDOW_CLOSED', error: '距开课不足 24 小时，当前不支持线上退款，请联系运营人员处理' };
         refundRate = hours <= 48 ? 0.7 : 1;
@@ -745,7 +839,7 @@ app.post('/api/orders/:id/refund', async (req, res) => {
       o.lockExpiresAt = null;
       o.refundRequestedAt = new Date().toISOString();
       o.refundRate = refundRate;
-      o.refundAmount = Math.round(Number(o.totalPrice || 0) * refundRate * 100) / 100;
+      o.refundAmount = wasPaid ? Math.round(Number(o.totalPrice || 0) * refundRate * 100) / 100 : 0;
       if (wasPaid) {
         const course = (data.courses || []).find(item => item.id === o.courseId);
         if (course) course.sales = Math.max(0, Number(course.sales || 0) - 1);
@@ -792,7 +886,7 @@ app.post('/api/orders/:id/confirm-instructor', async (req, res) => {
   }
 });
 
-app.post('/api/venues', async (req, res) => {
+app.post('/api/venues', publicSubmitLimiter, async (req, res) => {
   try {
     const input = req.body || {};
     const name = String(input.name || '').trim().slice(0, 80);
@@ -810,20 +904,25 @@ app.post('/api/venues', async (req, res) => {
     if (!Number.isInteger(capacity) || capacity < 5 || capacity > 1000) {
       return jsonError(res, 400, 'INVALID_VENUE_CAPACITY', '场地单场承载量须为 5 至 1000 的整数');
     }
-    const venue = {
-      id: 'V' + crypto.randomInt(100000, 999999),
-      name, village, type, address, capacity, contact, phone, certInfo, intro,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-    await runTransaction(async data => { data.venues.push(venue); }, 'SUBMIT_VENUE', `venue=${venue.name}`);
+    const venue = await runTransaction(async data => {
+      let id = 'V' + crypto.randomInt(100000, 999999);
+      while ((data.venues || []).some(item => item.id === id)) id = 'V' + crypto.randomInt(100000, 999999);
+      const record = {
+        id,
+        name, village, type, address, capacity, contact, phone, certInfo, intro,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+      data.venues.push(record);
+      return record;
+    }, 'SUBMIT_VENUE', `venue=${name}`);
     res.json({ ok: true, venue: { ...venue, phone: maskPhone(venue.phone) } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
 
-app.post('/api/instructors', async (req, res) => {
+app.post('/api/instructors', publicSubmitLimiter, async (req, res) => {
   try {
     const input = req.body || {};
     const name = String(input.name || '').trim().slice(0, 40);
@@ -836,18 +935,23 @@ app.post('/api/instructors', async (req, res) => {
     if (!name || !category || !/^1[3-9]\d{9}$/.test(phone)) {
       return jsonError(res, 400, 'INVALID_INSTRUCTOR_APPLICATION', '请填写完整的讲师姓名、类别与有效 11 位手机号');
     }
-    const inst = {
-      id: 'I' + crypto.randomInt(100000, 999999),
-      name,
-      initial: name.slice(0, 1),
-      color: 'bg-[#2B4C7E]',
-      category, certNo, phone, bio, themes, boundCourses,
-      showCertNo: false,
-      restSlots: [],
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-    await runTransaction(async data => { data.instructors.push(inst); }, 'SUBMIT_INSTRUCTOR', `inst=${inst.name}`);
+    const inst = await runTransaction(async data => {
+      let id = 'I' + crypto.randomInt(100000, 999999);
+      while ((data.instructors || []).some(item => item.id === id)) id = 'I' + crypto.randomInt(100000, 999999);
+      const record = {
+        id,
+        name,
+        initial: name.slice(0, 1),
+        color: 'bg-[#2B4C7E]',
+        category, certNo, phone, bio, themes, boundCourses,
+        showCertNo: false,
+        restSlots: [],
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+      data.instructors.push(record);
+      return record;
+    }, 'SUBMIT_INSTRUCTOR', `inst=${name}`);
     res.json({ ok: true, instructor: { ...inst, phone: maskPhone(inst.phone) } });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -919,32 +1023,49 @@ app.post('/api/instructors/:id/toggle-rest', async (req, res) => {
   }
 });
 
-app.post('/api/custom-leads', async (req, res) => {
+app.post('/api/custom-leads', publicSubmitLimiter, async (req, res) => {
   try {
     const input = req.body || {};
     const identity = wechat.getIdentity(req);
     const isMini = input.client === 'miniprogram' || req.get('X-Client') === 'miniprogram';
     if (isMini && !identity) return jsonError(res, 401, 'WECHAT_SESSION_REQUIRED', '定制需求须在微信登录后提交，以便安全同步进度');
-    const lead = {
-      id: isMini ? `DZ${Date.now()}${crypto.randomBytes(2).toString('hex').toUpperCase()}` : String(input.id || `DZ${Date.now()}`),
-      clientType: String(input.clientType || '').slice(0, 50),
-      venueName: String(input.venueName || '').slice(0, 100),
-      themes: Array.isArray(input.themes) ? input.themes.slice(0, 10) : [],
-      date: String(input.date || '').slice(0, 20),
-      days: String(input.days || '').slice(0, 20),
-      studentCount: Number(input.studentCount || 0),
-      leaderCount: Number(input.leaderCount || 0),
-      budget: String(input.budget || '').slice(0, 50),
-      contactName: String(input.contactName || '').trim().slice(0, 50),
-      phone: String(input.phone || ''),
-      note: String(input.note || '').slice(0, 1000),
-      status: '待接单',
-      followUpNote: '',
-      createdAt: new Date().toISOString(),
-      ownerId: identity ? identity.sub : null
-    };
-    if (!lead.contactName || !/^1[3-9]\d{9}$/.test(lead.phone)) return jsonError(res, 400, 'INVALID_CONTACT', '请填写联系人姓名及有效的中国大陆手机号');
-    await runTransaction(async data => { data.customLeads.unshift(lead); }, 'CREATE_LEAD', `lead=${lead.id}`);
+    const studentCount = Number(input.studentCount || 0);
+    const leaderCount = Number(input.leaderCount || 0);
+    if (!Number.isInteger(studentCount) || studentCount < 0 || studentCount > 10000 || !Number.isInteger(leaderCount) || leaderCount < 0 || leaderCount > 10000) {
+      return jsonError(res, 400, 'INVALID_PARTICIPANT_COUNT', '学生与带队人数须为有效非负整数');
+    }
+    const contactName = String(input.contactName || '').trim().slice(0, 50);
+    const phone = String(input.phone || '').trim();
+    if (!contactName || !/^1[3-9]\d{9}$/.test(phone)) return jsonError(res, 400, 'INVALID_CONTACT', '请填写联系人姓名及有效的中国大陆手机号');
+    const themes = Array.isArray(input.themes)
+      ? input.themes.map(t => String(t || '').trim().slice(0, 30)).filter(Boolean).slice(0, 10)
+      : [];
+    const lead = await runTransaction(async data => {
+      let id = `DZ${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      while ((data.customLeads || []).some(item => item.id === id)) {
+        id = `DZ${Date.now()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      }
+      const record = {
+        id,
+        clientType: String(input.clientType || '').trim().slice(0, 50),
+        venueName: String(input.venueName || '').trim().slice(0, 100),
+        themes,
+        date: String(input.date || '').trim().slice(0, 20),
+        days: String(input.days || '').trim().slice(0, 20),
+        studentCount,
+        leaderCount,
+        budget: String(input.budget || '').trim().slice(0, 50),
+        contactName,
+        phone,
+        note: String(input.note || '').trim().slice(0, 1000),
+        status: '待接单',
+        followUpNote: '',
+        createdAt: new Date().toISOString(),
+        ownerId: identity ? identity.sub : null
+      };
+      data.customLeads.unshift(record);
+      return record;
+    }, 'CREATE_LEAD', `contact=${contactName}`);
     const { ownerId, ...safeLead } = lead;
     res.json({ ok: true, lead: safeLead });
   } catch (err) {
@@ -953,6 +1074,24 @@ app.post('/api/custom-leads', async (req, res) => {
 });
 
 // ================= PROTECTED ADMIN ENDPOINTS =================
+const VALID_APPROVAL_STATUSES = new Set(['pending', 'approved', 'rejected']);
+const VALID_LEAD_STATUSES = new Set(['待接单', '沟通中', '已出方案', '已报价', '已成交', '已关闭']);
+const COURSE_ALLOWED_FIELDS = [
+  'title', 'venueId', 'village', 'teachingSite', 'summary', 'theme', 'grades',
+  'format', 'duration', 'allowedSlots', 'openDates', 'minGroup', 'maxCapacity',
+  'studentPrice', 'adultPrice', 'imgKey', 'objectives', 'itinerary',
+  'feeIncluded', 'feeExcluded', 'status'
+];
+
+function pickCourseFields(body) {
+  const out = {};
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return out;
+  for (const key of COURSE_ALLOWED_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(body, key)) out[key] = body[key];
+  }
+  return out;
+}
+
 app.post('/api/orders/verify', requireAdmin, async (req, res) => {
   try {
     const { code, orderId, targetStatus = 'arrived' } = req.body || {};
@@ -963,6 +1102,9 @@ app.post('/api/orders/verify', requireAdmin, async (req, res) => {
       releaseExpiredLocksInData(data);
       const o = orderId ? data.orders.find(x => x.id === orderId) : data.orders.find(x => x.verifyCode === String(code || '').trim());
       if (!o) return { status: 404, code: 'ORDER_NOT_FOUND', error: '未查询到对应订单或核销码' };
+      if (process.env.WX_REAL_PAY_ENABLED === 'true' && (o.paymentProvider === 'pilot-mock' || o.isPilotMock)) {
+        return { status: 409, code: 'MOCK_ORDER_NOT_VERIFIABLE', error: '演练模拟支付订单不可在正式支付模式下核销' };
+      }
       if (o.status === targetStatus) return { order: o, idempotent: true };
       if (targetStatus === 'arrived' && o.status !== 'paid') {
         return { status: 409, code: 'ORDER_NOT_VERIFIABLE', error: '仅已支付订单可核销为已到场' };
@@ -1014,10 +1156,17 @@ app.post('/api/orders/:id/reassign', requireAdmin, async (req, res) => {
 
 app.post('/api/admin/venues/:id/status', requireAdmin, async (req, res) => {
   try {
-    await runTransaction(async data => {
+    const status = req.body && req.body.status;
+    if (!VALID_APPROVAL_STATUSES.has(status)) {
+      return jsonError(res, 400, 'INVALID_STATUS', '场地审核状态仅支持 pending、approved 或 rejected');
+    }
+    const result = await runTransaction(async data => {
       const v = data.venues.find(x => x.id === req.params.id);
-      if (v) v.status = req.body.status;
-    }, 'APPROVE_VENUE', `venue=${req.params.id} status=${req.body.status}`);
+      if (!v) return { status: 404, code: 'VENUE_NOT_FOUND', error: '未查询到该场地' };
+      v.status = status;
+      return {};
+    }, 'APPROVE_VENUE', `venue=${req.params.id} status=${status}`);
+    if (result.error) return jsonError(res, result.status, result.code, result.error);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1026,10 +1175,17 @@ app.post('/api/admin/venues/:id/status', requireAdmin, async (req, res) => {
 
 app.post('/api/admin/instructors/:id/status', requireAdmin, async (req, res) => {
   try {
-    await runTransaction(async data => {
+    const status = req.body && req.body.status;
+    if (!VALID_APPROVAL_STATUSES.has(status)) {
+      return jsonError(res, 400, 'INVALID_STATUS', '讲师审核状态仅支持 pending、approved 或 rejected');
+    }
+    const result = await runTransaction(async data => {
       const i = data.instructors.find(x => x.id === req.params.id);
-      if (i) i.status = req.body.status;
-    }, 'APPROVE_INSTRUCTOR', `inst=${req.params.id} status=${req.body.status}`);
+      if (!i) return { status: 404, code: 'INSTRUCTOR_NOT_FOUND', error: '未查询到该讲师' };
+      i.status = status;
+      return {};
+    }, 'APPROVE_INSTRUCTOR', `inst=${req.params.id} status=${status}`);
+    if (result.error) return jsonError(res, result.status, result.code, result.error);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1050,13 +1206,21 @@ app.post('/api/instructors/:id/toggle-cert', requireAdmin, async (req, res) => {
 
 app.patch('/api/custom-leads/:id', requireAdmin, async (req, res) => {
   try {
-    await runTransaction(async data => {
+    const body = req.body || {};
+    if (body.status !== undefined && (typeof body.status !== 'string' || !VALID_LEAD_STATUSES.has(body.status))) {
+      return jsonError(res, 400, 'INVALID_LEAD_STATUS', '定制线索状态无效');
+    }
+    if (body.followUpNote !== undefined && typeof body.followUpNote !== 'string') {
+      return jsonError(res, 400, 'INVALID_FOLLOW_UP_NOTE', '跟进记录须为文本');
+    }
+    const result = await runTransaction(async data => {
       const l = data.customLeads.find(x => x.id === req.params.id);
-      if (l) {
-        if (req.body.status !== undefined) l.status = req.body.status;
-        if (req.body.followUpNote !== undefined) l.followUpNote = req.body.followUpNote;
-      }
+      if (!l) return { status: 404, code: 'LEAD_NOT_FOUND', error: '未查询到该定制线索' };
+      if (body.status !== undefined) l.status = body.status;
+      if (body.followUpNote !== undefined) l.followUpNote = body.followUpNote.trim().slice(0, 1000);
+      return {};
     }, 'UPDATE_LEAD', `lead=${req.params.id}`);
+    if (result.error) return jsonError(res, result.status, result.code, result.error);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1066,16 +1230,20 @@ app.patch('/api/custom-leads/:id', requireAdmin, async (req, res) => {
 // Admin Courses & Session Inventory Management CRUD
 app.post('/api/admin/courses', requireAdmin, async (req, res) => {
   try {
-    const course = { ...req.body };
+    const course = pickCourseFields(req.body);
     const checked = validateCoursePayload(course, true);
     if (checked.error) return jsonError(res, 400, checked.code || 'INVALID_COURSE_DATA', checked.error);
-    if (!course.id) course.id = 'C' + crypto.randomInt(100, 999);
     if (!course.status) course.status = 'active';
-    await runTransaction(async data => {
+    course.sales = 0;
+    const saved = await runTransaction(async data => {
       if (!Array.isArray(data.courses)) data.courses = [];
+      let id = 'C' + crypto.randomInt(100, 999);
+      while (data.courses.some(c => c.id === id)) id = 'C' + crypto.randomInt(1000, 9999);
+      course.id = id;
       data.courses.unshift(course);
-    }, 'CREATE_COURSE', `course=${course.id} ${course.title}`);
-    res.json({ ok: true, course });
+      return course;
+    }, 'CREATE_COURSE', `title=${course.title}`);
+    res.json({ ok: true, course: saved });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -1083,8 +1251,7 @@ app.post('/api/admin/courses', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/courses/:id', requireAdmin, async (req, res) => {
   try {
-    const patch = { ...req.body };
-    delete patch.id;
+    const patch = pickCourseFields(req.body);
     const checked = validateCoursePayload(patch, false);
     if (checked.error) return jsonError(res, 400, checked.code || 'INVALID_COURSE_DATA', checked.error);
     const result = await runTransaction(async data => {
