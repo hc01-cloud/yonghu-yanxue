@@ -64,7 +64,9 @@ function createWechatHelpers(env = process.env, fetchImpl = global.fetch) {
   async function exchangeCode(code) {
     if (typeof code !== 'string' || !code.trim()) throw Object.assign(new Error('缺少微信登录临时凭证 code'), { status: 400, code: 'WECHAT_CODE_REQUIRED' });
     if (env.WX_LOGIN_MOCK === 'true') {
-      if (env.NODE_ENV === 'production') throw Object.assign(new Error('生产环境禁止使用模拟微信登录'), { status: 403, code: 'WECHAT_MOCK_LOGIN_FORBIDDEN' });
+      if (env.NODE_ENV === 'production' || env.VERCEL === '1' || env.ZEABUR === '1' || Boolean(env.VERCEL_ENV)) {
+        throw Object.assign(new Error('生产环境禁止使用模拟微信登录'), { status: 403, code: 'WECHAT_MOCK_LOGIN_FORBIDDEN' });
+      }
       if (!env.WX_SESSION_SECRET || env.WX_SESSION_SECRET.length < 32) throw Object.assign(new Error('模拟微信登录仅限本地，并须配置至少 32 位的 WX_SESSION_SECRET'), { status: 503, code: 'WECHAT_MOCK_SECRET_REQUIRED' });
       return { openid: `mock_${sha256(code.trim()).slice(0, 28)}`, mockMode: true };
     }
