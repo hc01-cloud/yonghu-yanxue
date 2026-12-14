@@ -641,8 +641,8 @@ app.post('/api/orders', orderCreateLimiter, async (req, res) => {
       }
       const studentCount = Number(input.studentCount);
       const adultCount = Number(input.adultCount || 0);
-      if (!Number.isInteger(studentCount) || !Number.isInteger(adultCount) || studentCount < 0 || adultCount < 0 || studentCount + adultCount <= 0 || studentCount + adultCount > 999) {
-        return { error: '预约人数不符合要求，请填写有效的学生与成人数量', code: 'INVALID_PARTICIPANT_COUNT' };
+      if (!Number.isInteger(studentCount) || !Number.isInteger(adultCount) || studentCount < 1 || adultCount < 0 || studentCount + adultCount > 999) {
+        return { error: '预约人数不符合要求：学生至少 1 人，成人不少于 0 人', code: 'INVALID_PARTICIPANT_COUNT' };
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.date || '')) || input.date < chinaDate()) {
         return { error: '请选择有效且尚未开始的开放日期', code: 'INVALID_BOOKING_DATE' };
@@ -689,7 +689,7 @@ app.post('/api/orders', orderCreateLimiter, async (req, res) => {
 
       if (input.customLeadId) {
         const lead = (data.customLeads || []).find(item => item.id === input.customLeadId);
-        if (!lead || !identity || lead.ownerId !== identity.sub) return { error: '关联的定制需求不存在或不属于当前账户', code: 'CUSTOM_LEAD_FORBIDDEN' };
+        if (!lead || !identity || lead.ownerId !== identity.sub) return { status: 403, error: '关联的定制需求不存在或不属于当前账户', code: 'CUSTOM_LEAD_FORBIDDEN' };
       }
       let id = `YH${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
       while ((data.orders || []).some(item => item.id === id)) id = `YH${Date.now()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
@@ -724,7 +724,7 @@ app.post('/api/orders', orderCreateLimiter, async (req, res) => {
       return { order };
     }, 'CREATE_ORDER', `course=${input.courseId} client=${isMini ? 'mini' : 'legacy'}`);
 
-    if (result.error) return jsonError(res, result.code && result.code.startsWith('INVALID') ? 400 : 409, result.code || 'ORDER_CREATE_CONFLICT', result.error);
+    if (result.error) return jsonError(res, result.status || (result.code && result.code.startsWith('INVALID') ? 400 : 409), result.code || 'ORDER_CREATE_CONFLICT', result.error);
     res.json({ ok: true, order: publicOrder(result.order), manageToken, lockExpiresAt: result.order.lockExpiresAt });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -816,6 +816,7 @@ app.post('/api/orders/:id/expire', async (req, res) => {
 app.post('/api/orders/:id/refund', async (req, res) => {
   try {
     const result = await runTransaction(async data => {
+      releaseExpiredLocksInData(data);
       const o = data.orders.find(x => x.id === req.params.id);
       if (!o) return { status: 404, code: 'ORDER_NOT_FOUND', error: '未查询到该订单' };
       if (!canAccessOrder(req, o)) return { status: 403, code: 'ORDER_ACCESS_DENIED', error: '订单管理凭证无效或当前账户无权操作该订单' };
@@ -859,6 +860,7 @@ app.post('/api/orders/:id/confirm-instructor', async (req, res) => {
     const isAdmin = verifyAdminToken(req);
     if (!isAdmin && !identity) return jsonError(res, 401, 'INSTRUCTOR_AUTH_REQUIRED', '请使用已绑定讲师身份的微信账户登录');
     const result = await runTransaction(async data => {
+      releaseExpiredLocksInData(data);
       const o = data.orders.find(x => x.id === req.params.id);
       if (!o) return { status: 404, code: 'ORDER_NOT_FOUND', error: '未查询到该授课任务' };
       if (!isAdmin) {
@@ -910,6 +912,8 @@ app.post('/api/venues', publicSubmitLimiter, async (req, res) => {
       const record = {
         id,
         name, village, type, address, capacity, contact, phone, certInfo, intro,
+        grades: [],
+        facilities: [],
         status: 'pending',
         createdAt: new Date().toISOString()
       };
@@ -962,7 +966,7 @@ app.get('/api/wechat/instructor/me', async (req, res) => {
   try {
     const identity = wechat.getIdentity(req);
     if (!identity) return jsonError(res, 401, 'WECHAT_SESSION_REQUIRED', '请先完成微信登录');
-    const data = await loadData();
+    const data = await loadFreshData();
     const liveInstId = resolveLiveInstructorId(identity, data);
     if (!liveInstId) return jsonError(res, 403, 'INSTRUCTOR_NOT_BOUND', '当前微信账户尚未绑定有效认证讲师身份或已停用');
     const instructor = (data.instructors || []).find(item => item.id === liveInstId && item.status === 'approved');
@@ -1234,6 +1238,9 @@ app.post('/api/admin/courses', requireAdmin, async (req, res) => {
     const checked = validateCoursePayload(course, true);
     if (checked.error) return jsonError(res, 400, checked.code || 'INVALID_COURSE_DATA', checked.error);
     if (!course.status) course.status = 'active';
+    for (const field of ['grades', 'objectives', 'itinerary']) {
+      if (!Array.isArray(course[field])) course[field] = [];
+    }
     course.sales = 0;
     const saved = await runTransaction(async data => {
       if (!Array.isArray(data.courses)) data.courses = [];

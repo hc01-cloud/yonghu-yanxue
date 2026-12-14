@@ -1131,9 +1131,9 @@ function renderHomeView() {
                 ${VILLAGES.map(v => {
                   const collected = state.passportStamps.includes(v.id);
                   return `
-                    <button data-stamp-village="${v.id}" class="inline-flex items-center gap-1.5 transition ${collected ? 'text-[#14213D] font-semibold' : 'text-slate-400 hover:text-[#14213D]'}">
+                    <button data-stamp-village="${escapeHtml(v.id)}" class="inline-flex items-center gap-1.5 transition ${collected ? 'text-[#14213D] font-semibold' : 'text-slate-400 hover:text-[#14213D]'}">
                       <span class="w-1.5 h-1.5 rounded-full ${collected ? 'bg-[#B88E26]' : 'bg-slate-300'}"></span>
-                      ${v.name.slice(0,2)}
+                      ${escapeHtml(v.name.slice(0,2))}
                     </button>
                   `;
                 }).join('')}
@@ -1198,18 +1198,18 @@ function renderHomeView() {
         ${VILLAGES.map(v => {
           const count = state.courses.filter(c => c.village === v.id).length;
           return `
-            <div class="tactile-card overflow-hidden flex flex-col justify-between group cursor-pointer" data-village-jump="${v.id}">
+            <div class="tactile-card overflow-hidden flex flex-col justify-between group cursor-pointer" data-village-jump="${escapeHtml(v.id)}">
               <div>
                 <div class="h-36 overflow-hidden bg-slate-100">
-                  <img src="${v.img}" alt="${v.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                  <img src="${escapeHtml(v.img)}" alt="${escapeHtml(v.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                 </div>
                 <div class="p-4">
                   <div class="flex items-center justify-between">
-                    <h3 class="font-bold text-sm text-[#14213D]">${v.name}</h3>
+                    <h3 class="font-bold text-sm text-[#14213D]">${escapeHtml(v.name)}</h3>
                     <span class="text-[11px] text-slate-400">${count} 门课</span>
                   </div>
-                  <div class="text-[11px] text-[#B88E26] font-medium mt-1">${v.tag}</div>
-                  <p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">${v.summary}</p>
+                  <div class="text-[11px] text-[#B88E26] font-medium mt-1">${escapeHtml(v.tag)}</div>
+                  <p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">${escapeHtml(v.summary)}</p>
                 </div>
               </div>
             </div>
@@ -1248,13 +1248,13 @@ function renderHomeView() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             ${approvedInst.slice(0, 4).map(inst => `
               <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 rounded-lg ${inst.color} text-white font-semibold flex items-center justify-center shrink-0 text-sm">${inst.initial}</div>
+                <div class="w-10 h-10 rounded-lg ${escapeHtml(inst.color)} text-white font-semibold flex items-center justify-center shrink-0 text-sm">${escapeHtml(inst.initial)}</div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="font-bold text-sm text-[#14213D]">${inst.name}</span>
-                    <span class="text-[11px] text-slate-400">${inst.category}</span>
+                    <span class="font-bold text-sm text-[#14213D]">${escapeHtml(inst.name)}</span>
+                    <span class="text-[11px] text-slate-400">${escapeHtml(inst.category)}</span>
                   </div>
-                  <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">${inst.bio}</p>
+                  <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(inst.bio)}</p>
                 </div>
               </div>
             `).join('')}
@@ -1290,34 +1290,34 @@ function renderCourseCard(c) {
 
   return `
     <div class="tactile-card overflow-hidden flex flex-col group">
-      <div class="relative h-48 overflow-hidden cursor-pointer bg-slate-100" data-course-detail="${c.id}">
-        <img src="${c.img}" alt="${c.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+      <div class="relative h-48 overflow-hidden cursor-pointer bg-slate-100" data-course-detail="${escapeHtml(c.id)}">
+        <img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
         <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 text-[#14213D] text-[11px] font-semibold">
-          ${c.village} · ${c.theme}
+          ${escapeHtml(c.village)} · ${escapeHtml(c.theme)}
         </span>
       </div>
 
       <div class="p-5 flex-1 flex flex-col justify-between">
         <div>
           <div class="text-[11px] text-slate-400 flex items-center gap-2 mb-1.5">
-            <span>${c.format}</span>
+            <span>${escapeHtml(c.format)}</span>
             <span>·</span>
-            <span>${c.duration}</span>
+            <span>${escapeHtml(c.duration)}</span>
             <span>·</span>
-            <span>${c.minGroup} 人成团</span>
+            <span>${escapeHtml(c.minGroup)} 人成团</span>
           </div>
-          <h3 data-course-detail="${c.id}" class="font-bold text-[#14213D] text-base leading-snug hover:text-[#2B4C7E] cursor-pointer line-clamp-2 transition">${c.title}</h3>
-          <p class="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed">${c.summary || ''}</p>
+          <h3 data-course-detail="${escapeHtml(c.id)}" class="font-bold text-[#14213D] text-base leading-snug hover:text-[#2B4C7E] cursor-pointer line-clamp-2 transition">${escapeHtml(c.title)}</h3>
+          <p class="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(c.summary || '')}</p>
         </div>
 
         <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
           <div>
-            <span class="text-lg font-bold text-[#14213D]">¥${c.studentPrice}</span>
+            <span class="text-lg font-bold text-[#14213D]">¥${escapeHtml(c.studentPrice)}</span>
             <span class="text-[11px] text-slate-400">/学生${pendingSchedule ? '（参考价）' : ''} · ${seats === null ? '暂无开放场次' : '余位 ' + seats}</span>
           </div>
           <div class="flex items-center gap-2">
-            <button data-course-detail="${c.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-[#14213D] hover:bg-slate-100 transition">详情</button>
-            ${pendingSchedule ? '' : `<button data-open-qr="${c.id}" class="px-3.5 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#0D1629] text-white text-xs font-medium transition">预约</button>`}
+            <button data-course-detail="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-[#14213D] hover:bg-slate-100 transition">详情</button>
+            ${pendingSchedule ? '' : `<button data-open-qr="${escapeHtml(c.id)}" class="px-3.5 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#0D1629] text-white text-xs font-medium transition">预约</button>`}
           </div>
         </div>
       </div>
@@ -1360,7 +1360,7 @@ function renderCoursesView() {
         <div class="flex items-center gap-2 w-full md:w-auto">
           <div class="relative flex-1 md:w-72">
             <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="course-search-input" type="text" value="${f.q}" placeholder="检索课程名称、主题或村名..."
+            <input id="course-search-input" type="text" value="${escapeHtml(f.q)}" placeholder="检索课程名称、主题或村名..."
               class="w-full pl-9 pr-3 py-2.5 rounded-2xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#2B4C7E]" />
           </div>
           <button id="btn-reset-course-filter" class="tactile-pill px-3.5 py-2.5 rounded-2xl bg-white hover:bg-stone-50 text-xs font-semibold text-[#14213D] shrink-0">重置筛选</button>
@@ -1371,7 +1371,7 @@ function renderCoursesView() {
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-stone-500 w-14 shrink-0">所在村落</span>
           <button data-cf-key="village" data-cf-val="" class="${chipCls(f.village === '')}">全部地点</button>
-          ${VILLAGES.map(v => `<button data-cf-key="village" data-cf-val="${v.id}" class="${chipCls(f.village === v.id)}">${v.name}</button>`).join('')}
+          ${VILLAGES.map(v => `<button data-cf-key="village" data-cf-val="${escapeHtml(v.id)}" class="${chipCls(f.village === v.id)}">${escapeHtml(v.name)}</button>`).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-stone-500 w-14 shrink-0">研学主题</span>
@@ -1452,7 +1452,7 @@ function renderVenuesView() {
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-stone-500 w-16 shrink-0">所在村镇</span>
           <button data-vf-key="village" data-vf-val="" class="${chipCls(f.village === '')}">全部</button>
-          ${VILLAGES.map(v => `<button data-vf-key="village" data-vf-val="${v.id}" class="${chipCls(f.village === v.id)}">${v.name}</button>`).join('')}
+          ${VILLAGES.map(v => `<button data-vf-key="village" data-vf-val="${escapeHtml(v.id)}" class="${chipCls(f.village === v.id)}">${escapeHtml(v.name)}</button>`).join('')}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-semibold text-stone-500 w-16 shrink-0">承载人数</span>
@@ -1468,10 +1468,10 @@ function renderVenuesView() {
           const linkedCourses = state.courses.filter(c => c.venueId === v.id);
           return `
             <div class="tactile-card overflow-hidden flex flex-col">
-              <div class="relative h-48 cursor-pointer border-b border-stone-200/80" data-venue-detail="${v.id}">
-                <img src="${v.images[0]}" alt="${v.name}" class="w-full h-full object-cover" />
-                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#14213D]/90 text-[#F5EDD6] text-xs font-semibold">${v.type}</span>
-                <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#14213D] text-xs font-semibold">${v.village} · 可承载 ${v.capacity} 人</span>
+              <div class="relative h-48 cursor-pointer border-b border-stone-200/80" data-venue-detail="${escapeHtml(v.id)}">
+                <img src="${escapeHtml(v.images[0])}" alt="${escapeHtml(v.name)}" class="w-full h-full object-cover" />
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#14213D]/90 text-[#F5EDD6] text-xs font-semibold">${escapeHtml(v.type)}</span>
+                <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-[#14213D] text-xs font-semibold">${escapeHtml(v.village)} · 可承载 ${escapeHtml(v.capacity)} 人</span>
               </div>
               <div class="p-5 flex-1 flex flex-col justify-between">
                 <div>
@@ -1573,7 +1573,7 @@ function renderInstructorsView() {
               <div class="mt-4 pt-3 border-t border-dashed border-stone-200">
                 <div class="text-[11px] font-medium text-stone-400 mb-1.5">可授课程（点击查看详情）：</div>
                 <div class="flex flex-wrap gap-1.5">
-                  ${bound.slice(0, 3).map(c => `<button data-course-detail="${c.id}" class="text-xs font-medium px-2.5 py-1 rounded-xl bg-[#F4F5F7] border border-stone-200 hover:bg-[#F5EDD6] text-[#14213D] truncate max-w-full transition">${c.title.slice(0, 14)}...</button>`).join('')}
+                  ${bound.slice(0, 3).map(c => `<button data-course-detail="${escapeHtml(c.id)}" class="text-xs font-medium px-2.5 py-1 rounded-xl bg-[#F4F5F7] border border-stone-200 hover:bg-[#F5EDD6] text-[#14213D] truncate max-w-full transition">${escapeHtml(c.title.slice(0, 14))}...</button>`).join('')}
                 </div>
               </div>
             </div>
@@ -1610,7 +1610,7 @@ function renderCustomView() {
                 <label class="block text-xs font-semibold text-[#14213D] mb-1.5">意向场地</label>
                 <select name="venueName" class="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white">
                   <option value="由平台推荐" ${state.customPreselectedVenue === '由平台推荐' ? 'selected' : ''}>由平台根据主题推荐</option>
-                  ${approvedVenues.map(v => `<option value="${v.name}" ${state.customPreselectedVenue === v.name ? 'selected' : ''}>${v.name}</option>`).join('')}
+                  ${approvedVenues.map(v => `<option value="${escapeHtml(v.name)}" ${state.customPreselectedVenue === v.name ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
                 </select>
               </div>
             </div>
@@ -1796,14 +1796,14 @@ function openPassportModal() {
             <div class="p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${has ? 'bg-[#EBF0F7] border-[#2B4C7E]/40' : 'bg-[#F4F5F7] border-stone-200'}">
               <div class="flex items-center gap-3">
                 <div class="w-11 h-11 icon-badge icon-duotone ${has ? 'icon-badge-terracotta' : 'icon-badge-stone'}">
-                  <i data-lucide="${v.icon}" class="w-5 h-5"></i>
+                  <i data-lucide="${escapeHtml(v.icon)}" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <div class="font-bold text-sm text-[#14213D]">${v.name} · ${v.stampTitle}</div>
+                  <div class="font-bold text-sm text-[#14213D]">${escapeHtml(v.name)} · ${escapeHtml(v.stampTitle)}</div>
                   <div class="text-[11px] text-stone-500">${has ? '已点亮印记' : '待点亮'}</div>
                 </div>
               </div>
-              <button data-stamp-village="${v.id}" class="tactile-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold ${has ? 'bg-white text-[#14213D]' : 'bg-[#F5EDD6] text-[#14213D]'}">
+              <button data-stamp-village="${escapeHtml(v.id)}" class="tactile-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold ${has ? 'bg-white text-[#14213D]' : 'bg-[#F5EDD6] text-[#14213D]'}">
                 ${has ? '查看简介' : '点亮'}
               </button>
             </div>
@@ -1851,38 +1851,38 @@ function openCourseDetailModal(courseId) {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
       <div class="h-56 sm:h-64 w-full overflow-hidden relative border-b border-stone-200">
-        <img src="${c.img}" alt="${c.title}" class="w-full h-full object-cover" />
+        <img src="${escapeHtml(c.img)}" alt="${escapeHtml(c.title)}" class="w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-[#14213D]/85 via-[#14213D]/20 to-transparent"></div>
         <div class="absolute bottom-4 left-5 right-5 text-white">
           <div class="flex flex-wrap gap-1.5 mb-2">
-            <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] text-xs font-semibold">${c.theme}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-[#14213D] text-xs font-semibold">${c.format}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#2B4C7E] text-white text-xs font-semibold">${c.village}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] text-xs font-semibold">${escapeHtml(c.theme)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-[#14213D] text-xs font-semibold">${escapeHtml(c.format)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#2B4C7E] text-white text-xs font-semibold">${escapeHtml(c.village)}</span>
           </div>
-          <h2 class="text-xl sm:text-2xl font-bold leading-snug">${c.title}</h2>
+          <h2 class="text-xl sm:text-2xl font-bold leading-snug">${escapeHtml(c.title)}</h2>
         </div>
       </div>
 
       <div class="p-6 space-y-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#FBF6E8] rounded-2xl p-4 border border-stone-200/80 text-xs">
-          <div><span class="text-stone-500 block">学生${pendingSchedule ? '参考价' : '价'}</span><strong class="text-xl font-bold text-[#A63A2B]">¥${c.studentPrice}</strong>/人</div>
-          <div><span class="text-stone-500 block">陪同成人${pendingSchedule ? '参考价' : '价'}</span><strong class="text-xl font-bold text-[#14213D]">¥${c.adultPrice}</strong>/人</div>
-          <div><span class="text-stone-500 block">成团下限 / 单场上限</span><strong class="text-[#14213D]">${c.minGroup} 人 / ${c.maxCapacity} 人</strong></div>
-          <div><span class="text-stone-500 block">课程时长</span><strong class="text-[#14213D]">${c.duration}</strong></div>
+          <div><span class="text-stone-500 block">学生${pendingSchedule ? '参考价' : '价'}</span><strong class="text-xl font-bold text-[#A63A2B]">¥${escapeHtml(c.studentPrice)}</strong>/人</div>
+          <div><span class="text-stone-500 block">陪同成人${pendingSchedule ? '参考价' : '价'}</span><strong class="text-xl font-bold text-[#14213D]">¥${escapeHtml(c.adultPrice)}</strong>/人</div>
+          <div><span class="text-stone-500 block">成团下限 / 单场上限</span><strong class="text-[#14213D]">${escapeHtml(c.minGroup)} 人 / ${escapeHtml(c.maxCapacity)} 人</strong></div>
+          <div><span class="text-stone-500 block">课程时长</span><strong class="text-[#14213D]">${escapeHtml(c.duration)}</strong></div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#EBF0F7] border border-stone-200/80 text-xs">
           <div>
             <span class="text-stone-600">所在场地：</span>
-            ${c.teachingSite || (venue ? `<button data-venue-detail="${venue.id}" class="font-bold text-[#14213D] underline hover:text-[#A63A2B]">${venue.name} →</button>` : '以活动通知为准')}
+            ${c.teachingSite || (venue ? `<button data-venue-detail="${escapeHtml(venue.id)}" class="font-bold text-[#14213D] underline hover:text-[#A63A2B]">${escapeHtml(venue.name)} →</button>` : '以活动通知为准')}
           </div>
-          <div class="font-medium text-[#14213D]">适用学段：${c.grades.join(' / ')}</div>
+          <div class="font-medium text-[#14213D]">适用学段：${escapeHtml((c.grades || []).join(' / '))}</div>
         </div>
 
         <div>
           <h3 class="font-bold text-[#14213D] text-sm mb-2">教学目标</h3>
           <ul class="space-y-1.5 text-xs text-stone-700 leading-relaxed">
-            ${c.objectives.map(o => `<li>• ${o}</li>`).join('')}
+            ${(c.objectives || []).map(o => `<li>• ${escapeHtml(o)}</li>`).join('')}
           </ul>
         </div>
 
@@ -1891,8 +1891,8 @@ function openCourseDetailModal(courseId) {
           <div class="space-y-2 border-l-2 border-[#2B4C7E] pl-4">
             ${c.itinerary.map(item => `
               <div class="text-xs">
-                <span class="font-semibold text-[#14213D] bg-[#FBF6E8] px-2 py-0.5 rounded">${item.time}</span>
-                <p class="text-stone-700 mt-1">${item.desc}</p>
+                <span class="font-semibold text-[#14213D] bg-[#FBF6E8] px-2 py-0.5 rounded">${escapeHtml(item.time)}</span>
+                <p class="text-stone-700 mt-1">${escapeHtml(item.desc)}</p>
               </div>
             `).join('')}
           </div>
@@ -1901,14 +1901,14 @@ function openCourseDetailModal(courseId) {
         <div>
           <h3 class="font-bold text-[#14213D] text-sm mb-2">可选场次与剩余名额（展示站只读）</h3>
           <div class="space-y-2">${sessionRows || '暂无开放场次'}</div>
-          <div class="mt-2 text-[11px] text-stone-500">可授课认证讲师：${boundInstructors.map(i => i.name).join('、') || '由平台统一指派'}</div>
+          <div class="mt-2 text-[11px] text-stone-500">可授课认证讲师：${escapeHtml(boundInstructors.map(i => i.name).join('、') || '由平台统一指派')}</div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div class="p-3.5 rounded-2xl bg-[#F4F5F7] border border-stone-200/80">
             <div class="font-bold text-[#14213D] mb-1">费用包含与不含</div>
-            <p class="text-stone-700"><strong>费用包含：</strong>${c.feeIncluded}</p>
-            <p class="text-stone-500 mt-1"><strong>费用不含：</strong>${c.feeExcluded}</p>
+            <p class="text-stone-700"><strong>费用包含：</strong>${escapeHtml(c.feeIncluded)}</p>
+            <p class="text-stone-500 mt-1"><strong>费用不含：</strong>${escapeHtml(c.feeExcluded)}</p>
           </div>
           <div class="p-3.5 rounded-2xl bg-[#FBF0EE] border border-stone-200/80">
             <div class="font-bold text-[#14213D] mb-1">行前安全与退改规则</div>
@@ -1920,10 +1920,10 @@ function openCourseDetailModal(courseId) {
         <div class="sticky bottom-0 bg-white pt-4 pb-1 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div class="text-xs text-stone-500">选场次、选讲师及微信支付于微信小程序内完成</div>
           <div class="flex gap-2.5 w-full sm:w-auto">
-            <button data-open-qr="${c.id}" class="tactile-pill flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-white text-[#14213D] text-xs font-semibold">
+            <button data-open-qr="${escapeHtml(c.id)}" class="tactile-pill flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-white text-[#14213D] text-xs font-semibold">
               扫码进入小程序
             </button>
-            <button data-jump-mini-course="${c.id}" class="tactile-btn flex-1 sm:flex-none px-5 py-2.5 rounded-2xl bg-[#7A352C] hover:bg-[#913022] text-white text-xs sm:text-sm font-semibold">
+            <button data-jump-mini-course="${escapeHtml(c.id)}" class="tactile-btn flex-1 sm:flex-none px-5 py-2.5 rounded-2xl bg-[#7A352C] hover:bg-[#913022] text-white text-xs sm:text-sm font-semibold">
               去小程序预约此课程 →
             </button>
           </div>
@@ -1944,27 +1944,27 @@ function openVenueDetailModal(venueId) {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
       <div class="h-56 w-full overflow-hidden relative border-b border-stone-200">
-        <img src="${v.images[0]}" alt="${v.name}" class="w-full h-full object-cover" />
+        <img src="${escapeHtml(v.images[0])}" alt="${escapeHtml(v.name)}" class="w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-[#14213D]/80 via-transparent to-transparent"></div>
         <div class="absolute bottom-4 left-5 text-white">
-          <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] text-xs font-semibold">${v.type} · ${v.village}</span>
-          <h2 class="text-xl font-bold mt-1.5">${v.name}</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#F5EDD6] text-[#14213D] text-xs font-semibold">${escapeHtml(v.type)} · ${escapeHtml(v.village)}</span>
+          <h2 class="text-xl font-bold mt-1.5">${escapeHtml(v.name)}</h2>
         </div>
       </div>
       <div class="p-6 space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[#F4F5F7] p-4 rounded-2xl border border-stone-200/80">
-          <div><span class="text-stone-500 block">详细地址</span><strong class="text-[#14213D]">${v.address}</strong></div>
-          <div><span class="text-stone-500 block">单日承载人数</span><strong class="text-[#14213D]">${v.capacity} 人</strong></div>
-          <div><span class="text-stone-500 block">资质核验</span><strong class="text-[#2B4C7E]">${v.certInfo}</strong></div>
+          <div><span class="text-stone-500 block">详细地址</span><strong class="text-[#14213D]">${escapeHtml(v.address)}</strong></div>
+          <div><span class="text-stone-500 block">单日承载人数</span><strong class="text-[#14213D]">${escapeHtml(v.capacity)} 人</strong></div>
+          <div><span class="text-stone-500 block">资质核验</span><strong class="text-[#2B4C7E]">${escapeHtml(v.certInfo)}</strong></div>
         </div>
         <div>
           <h3 class="font-bold text-sm text-[#14213D] mb-1.5">场地简介</h3>
-          <p class="text-xs text-stone-700 leading-relaxed">${v.intro}</p>
+          <p class="text-xs text-stone-700 leading-relaxed">${escapeHtml(v.intro)}</p>
         </div>
         <div>
           <h3 class="font-bold text-sm text-[#14213D] mb-2">配套设施</h3>
           <div class="flex flex-wrap gap-2">
-            ${v.facilities.map(f => `<span class="px-3 py-1 rounded-full bg-[#EBF0F7] text-[#14213D] text-xs font-medium">${f}</span>`).join('')}
+            ${(v.facilities || []).map(f => `<span class="px-3 py-1 rounded-full bg-[#EBF0F7] text-[#14213D] text-xs font-medium">${escapeHtml(f)}</span>`).join('')}
           </div>
         </div>
         <div>
@@ -1973,17 +1973,17 @@ function openVenueDetailModal(venueId) {
             ${linkedCourses.map(c => `
               <div class="flex items-center justify-between p-3 rounded-2xl bg-[#F4F5F7] border border-stone-200/80">
                 <div>
-                  <div class="font-bold text-xs text-[#14213D]">${c.title}</div>
-                  <div class="text-[11px] text-stone-500 mt-0.5">${c.theme} · ${c.format} · 学生价 ¥${c.studentPrice}</div>
+                  <div class="font-bold text-xs text-[#14213D]">${escapeHtml(c.title)}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(c.theme)} · ${escapeHtml(c.format)} · 学生价 ¥${escapeHtml(c.studentPrice)}</div>
                 </div>
-                <button data-course-detail="${c.id}" class="tactile-pill px-3 py-1.5 rounded-xl bg-[#14213D] text-white text-xs font-semibold">查看课程</button>
+                <button data-course-detail="${escapeHtml(c.id)}" class="tactile-pill px-3 py-1.5 rounded-xl bg-[#14213D] text-white text-xs font-semibold">查看课程</button>
               </div>
             `).join('')}
           </div>
         </div>
         <div class="pt-4 border-t border-stone-200 flex justify-end gap-2.5">
           <button onclick="closeModal()" class="tactile-pill px-4 py-2 rounded-xl bg-white text-xs font-semibold text-[#14213D]">关闭</button>
-          <button data-custom-venue="${v.name}" class="tactile-btn px-5 py-2 rounded-xl bg-[#F5EDD6] hover:bg-[#EADBB4] text-[#14213D] font-bold text-xs sm:text-sm">向该场地发起定制 →</button>
+          <button data-custom-venue="${escapeHtml(v.name)}" class="tactile-btn px-5 py-2 rounded-xl bg-[#F5EDD6] hover:bg-[#EADBB4] text-[#14213D] font-bold text-xs sm:text-sm">向该场地发起定制 →</button>
         </div>
       </div>
     </div>
@@ -2005,10 +2005,10 @@ function openMiniQRModal(courseId = null) {
       </div>
       <div class="p-3.5 rounded-2xl bg-[#F4F5F7] border border-stone-200 text-left text-xs mb-5">
         <div class="text-stone-500">已定位课程：</div>
-        <div class="font-bold text-[#14213D] mt-0.5">${c.title}</div>
-        <div class="text-[#A63A2B] font-bold mt-1">学生价 ¥${c.studentPrice}/人 · 陪同成人 ¥${c.adultPrice}/人</div>
+        <div class="font-bold text-[#14213D] mt-0.5">${escapeHtml(c.title)}</div>
+        <div class="text-[#A63A2B] font-bold mt-1">学生价 ¥${escapeHtml(c.studentPrice)}/人 · 陪同成人 ¥${escapeHtml(c.adultPrice)}/人</div>
       </div>
-      <button data-jump-mini-course="${c.id}" class="tactile-btn w-full py-3 rounded-2xl bg-[#7A352C] hover:bg-[#913022] text-white font-semibold text-sm">
+      <button data-jump-mini-course="${escapeHtml(c.id)}" class="tactile-btn w-full py-3 rounded-2xl bg-[#7A352C] hover:bg-[#913022] text-white font-semibold text-sm">
         在当前网页模拟进入小程序预约 →
       </button>
     </div>
@@ -2042,7 +2042,7 @@ function openOnboardingModal(defaultTab = 'venue') {
           <div>
             <label class="block text-xs font-semibold text-[#14213D] mb-1">所属村镇 *</label>
             <select name="village" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white">
-              ${VILLAGES.map(v => `<option value="${v.id}">${v.name}</option>`).join('')}
+              ${VILLAGES.map(v => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -2210,22 +2210,22 @@ function renderMiniBookTab() {
           </div>
 
           <div class="space-y-2 text-xs text-stone-600">
-            <div class="font-bold text-sm text-[#14213D]">${course.title}</div>
-            <div class="flex justify-between"><span>场次时间</span><strong class="text-[#14213D]">${order.date} ${slotMeta.label}</strong></div>
-            <div class="flex justify-between"><span>预约人数</span><strong class="text-[#14213D]">学生 ${order.studentCount} 人，成人 ${order.adultCount} 人</strong></div>
-            <div class="flex justify-between"><span>授课讲师</span><strong class="text-[#14213D]">${inst ? inst.name : '平台指派（24 小时内确认）'}</strong></div>
+            <div class="font-bold text-sm text-[#14213D]">${escapeHtml(course.title)}</div>
+            <div class="flex justify-between"><span>场次时间</span><strong class="text-[#14213D]">${escapeHtml(order.date)} ${slotMeta.label}</strong></div>
+            <div class="flex justify-between"><span>预约人数</span><strong class="text-[#14213D]">学生 ${escapeHtml(order.studentCount)} 人，成人 ${escapeHtml(order.adultCount)} 人</strong></div>
+            <div class="flex justify-between"><span>授课讲师</span><strong class="text-[#14213D]">${escapeHtml(inst ? inst.name : '平台指派（24 小时内确认）')}</strong></div>
             <div class="flex justify-between"><span>联系人</span><strong class="text-[#14213D]">${escapeHtml(order.contactName)}（${escapeHtml(maskPhone(order.contactPhone))}）</strong></div>
             <div class="flex justify-between pt-2 border-t border-dashed border-stone-200 text-sm">
               <span class="font-semibold text-[#14213D]">微信支付实付</span>
-              <strong class="text-lg font-bold text-[#A63A2B]">¥${order.totalPrice}</strong>
+              <strong class="text-lg font-bold text-[#A63A2B]">¥${escapeHtml(order.totalPrice)}</strong>
             </div>
           </div>
 
           <div class="space-y-2">
-            <button id="btn-mini-pay" data-pay-order="${order.id}" class="tactile-btn w-full py-3 rounded-2xl bg-[#07C160] hover:bg-[#06ad56] text-white font-semibold text-sm flex items-center justify-center gap-1.5">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i>确认微信支付 ¥${order.totalPrice}
+            <button id="btn-mini-pay" data-pay-order="${escapeHtml(order.id)}" class="tactile-btn w-full py-3 rounded-2xl bg-[#07C160] hover:bg-[#06ad56] text-white font-semibold text-sm flex items-center justify-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>确认微信支付 ¥${escapeHtml(order.totalPrice)}
             </button>
-            <button id="btn-mini-expire" data-expire-order="${order.id}" class="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-medium">
+            <button id="btn-mini-expire" data-expire-order="${escapeHtml(order.id)}" class="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-medium">
               模拟 15 分钟超时（验证名额与档期自动释放）
             </button>
           </div>
@@ -2252,7 +2252,7 @@ function renderMiniBookTab() {
       <div>
         <label class="block text-[11px] font-semibold text-[#14213D] mb-1">1. 选择研学课程</label>
         <select id="mini-course-select" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs font-medium bg-[#F4F5F7]">
-          ${state.courses.map(c => `<option value="${c.id}" ${c.id === course.id ? 'selected' : ''}>[${c.village}] ${c.title}（¥${c.studentPrice}）</option>`).join('')}
+          ${state.courses.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>[${escapeHtml(c.village)}] ${escapeHtml(c.title)}（¥${escapeHtml(c.studentPrice)}）</option>`).join('')}
         </select>
       </div>
 
@@ -2276,7 +2276,7 @@ function renderMiniBookTab() {
 
       <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#EBF0F7] text-xs font-medium">
         <span class="text-[#14213D]">当前场次剩余名额</span>
-        <strong class="${remaining >= totalPeople ? 'text-[#2B4C7E]' : 'text-[#A63A2B]'}">${remaining} / ${course.maxCapacity} 人</strong>
+        <strong class="${remaining >= totalPeople ? 'text-[#2B4C7E]' : 'text-[#A63A2B]'}">${remaining} / ${escapeHtml(course.maxCapacity)} 人</strong>
       </div>
 
       <div class="flex gap-2">
@@ -2286,7 +2286,7 @@ function renderMiniBookTab() {
 
       <div class="grid grid-cols-2 gap-2.5 text-xs">
         <div class="p-2.5 rounded-xl bg-[#F4F5F7] border border-stone-200/80">
-          <div class="text-stone-500">学生人数（¥${course.studentPrice}）</div>
+          <div class="text-stone-500">学生人数（¥${escapeHtml(course.studentPrice)}）</div>
           <div class="flex items-center justify-between mt-1.5">
             <button type="button" data-step="student:-1" class="w-7 h-7 rounded-lg bg-white border border-stone-200 font-bold">-</button>
             <strong class="text-sm">${b.studentCount}</strong>
@@ -2294,7 +2294,7 @@ function renderMiniBookTab() {
           </div>
         </div>
         <div class="p-2.5 rounded-xl bg-[#F4F5F7] border border-stone-200/80">
-          <div class="text-stone-500">陪同成人（¥${course.adultPrice}）</div>
+          <div class="text-stone-500">陪同成人（¥${escapeHtml(course.adultPrice)}）</div>
           <div class="flex items-center justify-between mt-1.5">
             <button type="button" data-step="adult:-1" class="w-7 h-7 rounded-lg bg-white border border-stone-200 font-bold">-</button>
             <strong class="text-sm">${b.adultCount}</strong>
@@ -2318,10 +2318,10 @@ function renderMiniBookTab() {
             return `
               <label class="flex items-center justify-between p-2.5 rounded-xl border text-xs ${!st.available ? 'bg-stone-50 border-stone-200 opacity-60 cursor-not-allowed' : b.instructorId === inst.id ? 'border-[#2B4C7E] bg-[#EBF0F7] cursor-pointer' : 'border-stone-200 cursor-pointer'}">
                 <div class="flex items-center gap-2">
-                  <input type="radio" name="miniInst" value="${inst.id}" ${!st.available ? 'disabled' : ''} ${b.instructorId === inst.id && st.available ? 'checked' : ''} class="mini-inst-radio text-[#14213D]" />
+                  <input type="radio" name="miniInst" value="${escapeHtml(inst.id)}" ${!st.available ? 'disabled' : ''} ${b.instructorId === inst.id && st.available ? 'checked' : ''} class="mini-inst-radio text-[#14213D]" />
                   <div>
-                    <div class="font-semibold text-[#14213D]">${inst.name}</div>
-                    <div class="text-[10px] text-stone-500">${inst.category}</div>
+                    <div class="font-semibold text-[#14213D]">${escapeHtml(inst.name)}</div>
+                    <div class="text-[10px] text-stone-500">${escapeHtml(inst.category)}</div>
                   </div>
                 </div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.available ? 'bg-[#EBF0F7] text-[#14213D]' : 'bg-[#FBF0EE] text-[#913022]'}">${st.available ? '可约' : st.label}</span>
@@ -2337,23 +2337,23 @@ function renderMiniBookTab() {
           <span class="text-[10px] font-medium text-[#14213D] bg-[#EBF0F7] px-2 py-0.5 rounded-full">不采集身份证号</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <input name="contactName" value="${b.contactName}" required placeholder="联系人姓名 *" class="px-2.5 py-2 rounded-xl border border-stone-200" />
-          <input name="schoolClass" value="${b.schoolClass}" placeholder="学校/班级（选填）" class="px-2.5 py-2 rounded-xl border border-stone-200" />
+          <input name="contactName" value="${escapeHtml(b.contactName)}" required placeholder="联系人姓名 *" class="px-2.5 py-2 rounded-xl border border-stone-200" />
+          <input name="schoolClass" value="${escapeHtml(b.schoolClass)}" placeholder="学校/班级（选填）" class="px-2.5 py-2 rounded-xl border border-stone-200" />
         </div>
         <div class="flex gap-2">
-          <input id="mini-phone-input" name="contactPhone" value="${b.contactPhone}" required pattern="^1[3-9]\\d{9}$" placeholder="联系人手机号 *" class="flex-1 px-2.5 py-2 rounded-xl border border-stone-200" />
+          <input id="mini-phone-input" name="contactPhone" value="${escapeHtml(b.contactPhone)}" required pattern="^1[3-9]\\d{9}$" placeholder="联系人手机号 *" class="flex-1 px-2.5 py-2 rounded-xl border border-stone-200" />
           <button type="button" id="btn-send-sms" class="px-2.5 py-2 rounded-xl bg-[#F5EDD6] text-[#14213D] font-semibold shrink-0">${b.smsSent ? '已发（8888）' : '获取验证码'}</button>
         </div>
-        <input name="smsCode" value="${b.smsCode}" required placeholder="请输入短信验证码（测试码：8888）*" class="w-full px-2.5 py-2 rounded-xl border border-stone-200" />
+        <input name="smsCode" value="${escapeHtml(b.smsCode)}" required placeholder="请输入短信验证码（测试码：8888）*" class="w-full px-2.5 py-2 rounded-xl border border-stone-200" />
 
         ${b.orderType === 'family' ? `
           <div class="grid grid-cols-2 gap-2">
-            <input name="studentName" value="${b.studentName}" required placeholder="学生姓名 *" class="px-2.5 py-2 rounded-xl border border-stone-200" />
+            <input name="studentName" value="${escapeHtml(b.studentName)}" required placeholder="学生姓名 *" class="px-2.5 py-2 rounded-xl border border-stone-200" />
             <select name="studentGrade" class="px-2.5 py-2 rounded-xl border border-stone-200 bg-white">
               ${GRADES.map(g => `<option value="${g}" ${b.studentGrade === g ? 'selected' : ''}>${g}</option>`).join('')}
             </select>
           </div>
-          <input name="guardianPhone" value="${b.guardianPhone}" required pattern="^1[3-9]\\d{9}$" placeholder="监护人紧急手机号 *" class="w-full px-2.5 py-2 rounded-xl border border-stone-200" />
+          <input name="guardianPhone" value="${escapeHtml(b.guardianPhone)}" required pattern="^1[3-9]\\d{9}$" placeholder="监护人紧急手机号 *" class="w-full px-2.5 py-2 rounded-xl border border-stone-200" />
         ` : `
           <div class="p-2.5 rounded-xl bg-[#FBF6E8] text-[11px] text-[#14213D]">
             团体单模式：先锁定 ${totalPeople} 人总名额，学生详细名单请于开课前补交。
@@ -2452,7 +2452,7 @@ function renderMiniInstructorTab() {
       <div class="bg-white rounded-2xl p-3.5 border border-stone-200">
         <label class="block text-[11px] font-semibold text-[#14213D] mb-1">切换模拟登录讲师</label>
         <select id="mini-inst-switch" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs font-medium bg-[#F4F5F7]">
-          ${approvedInsts.map(i => `<option value="${i.id}" ${i.id === inst.id ? 'selected' : ''}>${i.name} · ${i.category}</option>`).join('')}
+          ${approvedInsts.map(i => `<option value="${escapeHtml(i.id)}" ${i.id === inst.id ? 'selected' : ''}>${escapeHtml(i.name)} · ${escapeHtml(i.category)}</option>`).join('')}
         </select>
       </div>
 
@@ -2469,8 +2469,8 @@ function renderMiniInstructorTab() {
             return `
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-medium text-[#14213D] w-24 shrink-0">${d.label}</span>
-                <button data-toggle-rest="${inst.id}|${d.date}|morning" class="flex-1 py-1.5 rounded-xl border text-center font-semibold ${badgeCls(am)}">上午：${am.label}</button>
-                <button data-toggle-rest="${inst.id}|${d.date}|afternoon" class="flex-1 py-1.5 rounded-xl border text-center font-semibold ${badgeCls(pm)}">下午：${pm.label}</button>
+                <button data-toggle-rest="${escapeHtml(inst.id)}|${d.date}|morning" class="flex-1 py-1.5 rounded-xl border text-center font-semibold ${badgeCls(am)}">上午：${am.label}</button>
+                <button data-toggle-rest="${escapeHtml(inst.id)}|${d.date}|afternoon" class="flex-1 py-1.5 rounded-xl border text-center font-semibold ${badgeCls(pm)}">下午：${pm.label}</button>
               </div>
             `;
           }).join('')}
@@ -2520,7 +2520,7 @@ function renderAdminLoginGate() {
         <form id="admin-login-form" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-[#14213D] mb-1.5">管理员密码</label>
-            <input id="admin-password-input" type="password" required placeholder="默认试点密码：yonghu2026"
+            <input id="admin-password-input" type="password" required placeholder="请输入运营管理员密码"
               class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#14213D]" />
           </div>
           <button type="submit" class="tactile-btn w-full py-2.5 rounded-lg bg-[#14213D] hover:bg-[#0D1629] text-white font-semibold text-sm">
@@ -2565,17 +2565,17 @@ function renderAdminCourses() {
             ${state.courses.map(c => `
               <tr class="hover:bg-slate-50">
                 <td class="py-3 px-4">
-                  <div class="font-semibold text-[#14213D] max-w-[240px] truncate">${c.title}</div>
-                  <div class="text-[11px] text-slate-400">${c.id} · ${c.village}</div>
+                  <div class="font-semibold text-[#14213D] max-w-[240px] truncate">${escapeHtml(c.title)}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(c.id)} · ${escapeHtml(c.village)}</div>
                 </td>
                 <td class="py-3 px-4">
-                  <div class="font-medium">${c.theme}</div>
-                  <div class="text-[11px] text-slate-400">${c.format} · ${c.duration}</div>
+                  <div class="font-medium">${escapeHtml(c.theme)}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(c.format)} · ${escapeHtml(c.duration)}</div>
                 </td>
                 <td class="py-3 px-4 font-semibold">
-                  <span class="text-[#14213D]">¥${c.studentPrice}</span> / <span class="text-slate-500">¥${c.adultPrice}</span>
+                  <span class="text-[#14213D]">¥${escapeHtml(c.studentPrice)}</span> / <span class="text-slate-500">¥${escapeHtml(c.adultPrice)}</span>
                 </td>
-                <td class="py-3 px-4">${c.minGroup} 人起 / 限 <strong>${c.maxCapacity}</strong> 人</td>
+                <td class="py-3 px-4">${escapeHtml(c.minGroup)} 人起 / 限 <strong>${escapeHtml(c.maxCapacity)}</strong> 人</td>
                 <td class="py-3 px-4 text-slate-600">${c.allowedSlots.map(sid => sid === 'morning' ? '上午' : sid === 'afternoon' ? '下午' : '全天').join('、')}</td>
                 <td class="py-3 px-4">
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.status === 'offline' ? 'bg-slate-100 text-slate-500' : 'bg-[#EBF0F7] text-[#14213D]'}">
@@ -2583,8 +2583,8 @@ function renderAdminCourses() {
                   </span>
                 </td>
                 <td class="py-3 px-4 text-right space-x-2">
-                  <button data-edit-course="${c.id}" class="px-2.5 py-1 rounded-md border border-slate-200 hover:border-[#14213D] text-[#14213D] font-medium">编辑</button>
-                  <button data-toggle-course-status="${c.id}" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">${c.status === 'offline' ? '上架' : '下架'}</button>
+                  <button data-edit-course="${escapeHtml(c.id)}" class="px-2.5 py-1 rounded-md border border-slate-200 hover:border-[#14213D] text-[#14213D] font-medium">编辑</button>
+                  <button data-toggle-course-status="${escapeHtml(c.id)}" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">${c.status === 'offline' ? '上架' : '下架'}</button>
                 </td>
               </tr>
             `).join('')}
@@ -2604,22 +2604,22 @@ function openCourseEditorModal(courseId = null) {
       <button onclick="closeModal()" class="absolute top-4 right-4 w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
       <h2 class="text-lg font-bold text-[#14213D]">${c ? '编辑课程与库存配置' : '新增研学课程'}</h2>
       <p class="text-xs text-slate-500 mt-1">保存后将立即更新展示站显示及数据库库存校验上限</p>
-      <form id="admin-course-editor-form" data-editing-id="${c ? c.id : ''}" class="mt-5 space-y-4 text-xs">
+      <form id="admin-course-editor-form" data-editing-id="${escapeHtml(c ? c.id : '')}" class="mt-5 space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-[#14213D] mb-1">课程名称 *</label>
-          <input name="title" required value="${c ? c.title : ''}" placeholder="请输入完整课程名称" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
+          <input name="title" required value="${escapeHtml(c ? c.title : '')}" placeholder="请输入完整课程名称" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-semibold text-[#14213D] mb-1">所在村落 *</label>
             <select name="village" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
-              ${VILLAGES.map(v => `<option value="${v.id}" ${c && c.village === v.id ? 'selected' : ''}>${v.name}</option>`).join('')}
+              ${VILLAGES.map(v => `<option value="${escapeHtml(v.id)}" ${c && c.village === v.id ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
             </select>
           </div>
           <div>
             <label class="block font-semibold text-[#14213D] mb-1">关联场地 *</label>
             <select name="venueId" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
-              ${approvedVenues.map(v => `<option value="${v.id}" ${c && c.venueId === v.id ? 'selected' : ''}>${v.name}</option>`).join('')}
+              ${approvedVenues.map(v => `<option value="${escapeHtml(v.id)}" ${c && c.venueId === v.id ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -2638,7 +2638,7 @@ function openCourseEditorModal(courseId = null) {
           </div>
           <div>
             <label class="block font-semibold text-[#14213D] mb-1">时长说明</label>
-            <input name="duration" required value="${c ? c.duration : '2.5 小时（半日）'}" class="w-full px-3 py-2 rounded-lg border border-slate-200" />
+            <input name="duration" required value="${escapeHtml(c ? c.duration : '2.5 小时（半日）')}" class="w-full px-3 py-2 rounded-lg border border-slate-200" />
           </div>
           <div>
             <label class="block font-semibold text-[#14213D] mb-1">学生价（元）*</label>
@@ -2675,7 +2675,7 @@ function openCourseEditorModal(courseId = null) {
         </div>
         <div>
           <label class="block font-semibold text-[#14213D] mb-1">课程摘要 *</label>
-          <textarea name="summary" required rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200">${c ? (c.summary || '') : ''}</textarea>
+          <textarea name="summary" required rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200">${escapeHtml(c ? (c.summary || '') : '')}</textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600">取消</button>
@@ -2764,8 +2764,8 @@ function renderAdminOverview() {
               return `
                 <div class="text-xs">
                   <div class="flex justify-between mb-1">
-                    <span class="font-medium text-[#14213D] truncate pr-3">${c.title}</span>
-                    <span class="text-stone-500 shrink-0">满员率 ${pct}% · 销量 ${c.sales}</span>
+                    <span class="font-medium text-[#14213D] truncate pr-3">${escapeHtml(c.title)}</span>
+                    <span class="text-stone-500 shrink-0">满员率 ${pct}% · 销量 ${escapeHtml(c.sales)}</span>
                   </div>
                   <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
                     <div class="h-full bg-[#2B4C7E] rounded-full" style="width:${Math.max(5, pct)}%"></div>
@@ -2784,10 +2784,10 @@ function renderAdminOverview() {
               return `
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F4F5F7]">
                   <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl ${i.color} text-white font-bold flex items-center justify-center">${i.initial}</span>
+                    <span class="w-8 h-8 rounded-xl ${escapeHtml(i.color)} text-white font-bold flex items-center justify-center">${escapeHtml(i.initial)}</span>
                     <div>
-                      <div class="font-semibold text-[#14213D]">${i.name}</div>
-                      <div class="text-[11px] text-stone-500">${i.category}</div>
+                      <div class="font-semibold text-[#14213D]">${escapeHtml(i.name)}</div>
+                      <div class="text-[11px] text-stone-500">${escapeHtml(i.category)}</div>
                     </div>
                   </div>
                   <span class="font-semibold text-[#14213D] bg-[#F5EDD6] px-2.5 py-1 rounded-full">${cnt} 场已排课</span>
@@ -3532,13 +3532,7 @@ document.addEventListener('submit', async e => {
     if (typeof window.__handleAdminLogin === 'function') {
       window.__handleAdminLogin(pwd);
     } else {
-      if (pwd === 'yonghu2026') {
-        state.adminAuthenticated = true;
-        showToast('登录成功，欢迎进入运营管理后台');
-        render();
-      } else {
-        showToast('管理员密码不正确（默认试点密码：yonghu2026）', 'error');
-      }
+      showToast('后台登录服务暂不可用，请刷新页面后重试', 'error');
     }
     return;
   }
@@ -3834,13 +3828,7 @@ window.__handleAdminLogin = async function(password) {
       showToast((json && json.error) || '密码错误', 'error');
     }
   } catch (e) {
-    if (password === 'yonghu2026') {
-      state.adminAuthenticated = true;
-      showToast('本地预览模式登录成功');
-      render();
-    } else {
-      showToast('密码错误（默认：yonghu2026）', 'error');
-    }
+    showToast('无法连接后台登录服务，请检查网络后重试', 'error');
   }
 };
 
@@ -3873,11 +3861,13 @@ async function hydrateFromServer() {
     if (Array.isArray(d.courses) && d.courses.length) {
       state.courses = d.courses.map(c => ({
         ...c,
+        grades: Array.isArray(c.grades) ? c.grades : [],
+        allowedSlots: Array.isArray(c.allowedSlots) ? c.allowedSlots : [],
         title: updateCatalogWording(c.title),
         summary: updateCatalogWording(c.summary),
         duration: updateCatalogWording(c.duration),
-        objectives: c.objectives?.map(updateCatalogWording),
-        itinerary: c.itinerary?.map(step => ({ ...step, desc: updateCatalogWording(step.desc) })),
+        objectives: (Array.isArray(c.objectives) ? c.objectives : []).map(updateCatalogWording),
+        itinerary: (Array.isArray(c.itinerary) ? c.itinerary : []).map(step => ({ ...step, desc: updateCatalogWording(step && step.desc) })),
         feeIncluded: updateCatalogWording(c.feeIncluded),
         img: c.venueId === 'V003' ? IMAGES.lotus : coursePhotos[c.id] || imgKeyMap[c.imgKey] || villageImgMap[c.village] || IMAGES.hero
       }));
@@ -3886,12 +3876,20 @@ async function hydrateFromServer() {
       const venuePhotos = { V001: [IMAGES.kaiyuantang, IMAGES.fengju], V003: [IMAGES.lotus] };
       state.venues = d.venues.map(v => ({
         ...v,
+        grades: Array.isArray(v.grades) ? v.grades : [],
+        facilities: Array.isArray(v.facilities) ? v.facilities : [],
         intro: updateCatalogWording(v.intro),
         images: venuePhotos[v.id] || (v.images?.length ? v.images : [villageImgMap[v.village] || IMAGES.hero])
       }));
     }
     if (Array.isArray(d.instructors)) {
-      state.instructors = d.instructors.map(instructor => ({ ...instructor, bio: updateCatalogWording(instructor.bio) }));
+      state.instructors = d.instructors.map(instructor => ({
+        ...instructor,
+        themes: Array.isArray(instructor.themes) ? instructor.themes : [],
+        boundCourses: Array.isArray(instructor.boundCourses) ? instructor.boundCourses : [],
+        restSlots: Array.isArray(instructor.restSlots) ? instructor.restSlots : [],
+        bio: updateCatalogWording(instructor.bio)
+      }));
     }
     if (Array.isArray(d.orders)) {
       const serverOrders = d.orders.filter(order => order.id);
