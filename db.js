@@ -12,7 +12,7 @@ function createShangpaiCastleCourse() {
     teachingSite: '惠阳区永湖镇凤咀村上排古堡（开放区域）',
     summary: '以上排古堡这一始建于明代的在册古建筑为观察对象，在外围及开放区域研习石砌墙体、门楼形制与乡土防御建筑特征。',
     theme: '非遗人文', grades: ['小学中年级', '小学高年级', '初中'], format: '半日课',
-    duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'], openDates: [],
+    duration: '2.5 小时（半日）', allowedSlots: ['morning', 'afternoon'], openDates: null,
     minGroup: 10, maxCapacity: 25, studentPrice: 168, adultPrice: 88, sales: 0, imgKey: 'shangpai-castle',
     objectives: ['了解上排古堡的明代建造背景及其作为乡土防御建筑实物资料的价值', '从外围及开放区域观察石砌墙体、门楼与空间组织，学习基础古建记录方法', '通过建筑速写与保护议题讨论，形成尊重文物本体和文明参访的意识'],
     itinerary: [
@@ -407,13 +407,20 @@ function createDefaultSeed() {
 
 async function initDatabase() {
   if (initPromise) return initPromise;
-  initPromise = _doInitDatabase();
+  initPromise = _doInitDatabase().catch(err => {
+    initPromise = null;
+    throw err;
+  });
   return initPromise;
 }
 
 async function _doInitDatabase() {
   const connStr = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
   if (!connStr) {
+    if (isProduction) {
+      throw new Error('生产环境必须配置 DATABASE_URL 或 POSTGRES_URL，禁止回退至内存存储');
+    }
     memStore = createDefaultSeed();
     usingPostgres = false;
     return;
@@ -426,7 +433,7 @@ async function _doInitDatabase() {
 
   pool = new Pool({
     connectionString: connStr,
-    ssl: useSSL ? { rejectUnauthorized: false } : false,
+    ssl: useSSL ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' } : false,
     max: 5
   });
 
@@ -460,10 +467,17 @@ async function _doInitDatabase() {
       // Seamless migration for existing Neon DBs created before courses were persisted.
       upgraded.courses = createDefaultCourses();
       shouldPersistUpgrade = true;
-    } else if (!upgraded.courses.some((course) => course && course.id === 'C012')) {
-      // Append only the missing canonical course. Existing course edits, orders and leads remain untouched.
-      upgraded.courses.push(createShangpaiCastleCourse());
-      shouldPersistUpgrade = true;
+    } else {
+      const shangpai = upgraded.courses.find((course) => course && course.id === 'C012');
+      if (!shangpai) {
+        // Append only the missing canonical course. Existing course edits, orders and leads remain untouched.
+        upgraded.courses.push(createShangpaiCastleCourse());
+        shouldPersistUpgrade = true;
+      } else if (Array.isArray(shangpai.openDates) && shangpai.openDates.length === 0) {
+        // Open rolling dates for Shangpai Castle course if previously initialized with empty openDates.
+        shangpai.openDates = null;
+        shouldPersistUpgrade = true;
+      }
     }
 
     if (shouldPersistUpgrade) {
@@ -503,8 +517,12 @@ async function runTransaction(mutatorFn, auditAction = null, auditDetail = '') {
     await client.query('BEGIN');
     const res = await client.query('SELECT payload FROM app_state WHERE key = $1 FOR UPDATE', ['main']);
     const data = res.rows[0].payload;
+    const beforeJson = JSON.stringify(data);
     const result = await mutatorFn(data);
-    await client.query('UPDATE app_state SET payload = $1, updated_at = NOW() WHERE key = $2', [JSON.stringify(data), 'main']);
+    const afterJson = JSON.stringify(data);
+    if (afterJson !== beforeJson) {
+      await client.query('UPDATE app_state SET payload = $1, updated_at = NOW() WHERE key = $2', [afterJson, 'main']);
+    }
     if (auditAction) {
       await client.query('INSERT INTO audit_logs (action, detail) VALUES ($1, $2)', [auditAction, auditDetail]);
     }
